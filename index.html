@@ -37,7 +37,7 @@
 <div id="loading">Loading 3D model…</div>
 <script>
   // show any start-up error on screen (phones have no developer console)
-  function showErr(m) { var d = document.getElementById("loading"); if (d) { d.style.cssText += ";flex-direction:column;padding:24px;text-align:center;font-size:15px"; d.innerHTML = "Could not start the 3D model.<br><br><small style=\"opacity:.8\">" + String(m).replace(/</g, "&lt;") + "</small><br><br><small>Send a screenshot of this message.</small>"; } }
+  function showErr(m) { var d = document.getElementById("loading"); if (!d) { d = document.createElement("div"); d.id = "loading"; d.style.cssText = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;z-index:40;background:#111"; document.body.appendChild(d); } m = String(m) + (window.__stage ? " — at step: " + window.__stage : ""); if (d) { d.style.cssText += ";flex-direction:column;padding:24px;text-align:center;font-size:15px"; d.innerHTML = "Could not start the 3D model.<br><br><small style=\"opacity:.8\">" + String(m).replace(/</g, "&lt;") + "</small><br><br><small>Send a screenshot of this message.</small>"; } }
   addEventListener("error", function (e) { showErr((e.message || "Script failed to load") + (e.lineno ? " (line " + e.lineno + ")" : "")); }, true);
   addEventListener("unhandledrejection", function (e) { showErr(e.reason && e.reason.message || e.reason); });
   setTimeout(function () { var d = document.getElementById("loading"); if (d && d.textContent.indexOf("Loading") === 0) d.innerHTML = "Still loading…<br><small style=\"opacity:.8\">Check the internet connection – the 3D engine downloads from cdn.jsdelivr.net.</small>"; }, 25000);
@@ -69,6 +69,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+// Build in stages so the phone repaints between steps and shows where it is (helps diagnose phone crashes)
+async function tick(msg) { const d = document.getElementById("loading"); if (d) d.textContent = msg; window.__stage = msg; await new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 20); } }; requestAnimationFrame(go); setTimeout(go, 80); }); }
+await tick("Starting 3D engine…");
 
 /* ============================================================
    All geometry is authored in CENTIMETRES, straight from the plan.
@@ -99,7 +102,7 @@ scene.fog = new THREE.Fog(DAY_SKY.clone(), 45, 140);
 
 // image-based lighting: soft reflections on marble, glass, metal and polished wood
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+if (!LITE) scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;   // phone mode: skip the reflection environment (GPU memory)
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 400);
 camera.rotation.order = 'YXZ';
 
@@ -660,6 +663,7 @@ function ceilLight(x, z, y) {
   const l = new THREE.PointLight(0xffe6c4, 4, 11, 2); l.position.set(x / 100, (y - 25) / 100, z / 100); scene.add(l); roomLights.push(l);
 }
 
+await tick("Building site, road and neighbourhood…");
 /* =========================================================
    SITE & LANDSCAPE
    ========================================================= */
@@ -881,6 +885,7 @@ box(260, 420, 530, 575, 0, 45, M.lightWood, { col: 'furn' });
 box(10, 60, 1080, 1320, 0, 45, M.granite, { col: 'furn' }); box(15, 55, 1085, 1315, 45, 48, M.grass, { cast: false });
 for (let z = 1110; z < 1310; z += 50) sphere(35, 70, z, 25, M.leaf2);
 
+await tick("Building ground floor and interiors…");
 /* =========================================================
    GROUND FLOOR
    ========================================================= */
@@ -1240,6 +1245,7 @@ sconce(526, 1863, 210, 'w'); sconce(948, 1863, 210, 'e');
 planter(380, 425, 915, 1050); planter(380, 425, 1190, 1295);
 planter(-95, -45, 130, 300); planter(-95, -45, 330, 430);
 
+await tick("Building first floor…");
 /* =========================================================
    FIRST FLOOR
    ========================================================= */
@@ -1314,6 +1320,7 @@ ceilLight(1130, 1560, 300); ceilLight(740, 1600, 300);
 ceilLight(720, 436, 360); ceilLight(720, 436, FF + 360);
 ceilLight(820, 50, FF + 360);
 
+await tick("Finishing rooms and lights…");
 /* =========================================================
    ROOMS (for HUD)
    ========================================================= */
@@ -1335,6 +1342,7 @@ function roomAt(x, z, feet) {
   return 'Garden';
 }
 
+await tick("Setting up controls…");
 /* =========================================================
    PLAYER / CONTROLS
    ========================================================= */
@@ -1553,7 +1561,7 @@ function animate() {
   if (r !== lastRoom) { hudRoom.textContent = r; lastRoom = r; }
   hudLvl.textContent = mode === 'walk' ? (P.feet > 300 ? 'First floor' : P.feet > 5 ? 'On the stairs' : 'Ground floor') : 'Drag to orbit · scroll to zoom · F: toggle first floor · V: walk';
   drawMap();
-  renderer.render(scene, camera);
+  try { renderer.render(scene, camera); } catch (err) { if (!window.__rerr) { window.__rerr = 1; showErr("Render: " + err.message); } }
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 // Phone mode: keep only a handful of point lights (each extra light is evaluated for every pixel)
@@ -1563,6 +1571,7 @@ if (LITE) {
   scene.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   sun.castShadow = false;
 }
+window.__stage = 'running';
 document.getElementById('loading').remove();
 setFront();
 animate();
