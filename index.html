@@ -45,7 +45,7 @@
 </script>
 <div id="overlay"><div class="card">
   <h1>Residence for Sherv – Mavelikara</h1>
-  <h2>Interactive walkthrough built from Ground &amp; First Floor plans (Option 01) · REV F: sited in Mavelikara, Kerala – village road, coconut palms &amp; neighbouring homes; REV E: long bedroom windows, 3-bar glazing; REV D: open living–dining, wall-hung TV, sliding doors; REV C: realistic interiors – bathrooms, living, dining, working kitchen, bedrooms &amp; wardrobes</h2>
+  <h2>Interactive walkthrough built from Ground &amp; First Floor plans (Option 01) · REV G: classic Hindustan Ambassador in the car parking; REV F: sited in Mavelikara, Kerala – village road, coconut palms &amp; neighbouring homes; REV E: long bedroom windows, 3-bar glazing; REV D: open living–dining, wall-hung TV, sliding doors; REV C: realistic interiors – bathrooms, living, dining, working kitchen, bedrooms &amp; wardrobes</h2>
   <table>
     <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Walk</td></tr>
     <tr><td>Mouse</td><td>Look around</td></tr>
@@ -531,6 +531,58 @@ function car(cx, cz, axis, color) {
     if (z) { w.rotation.z = Math.PI / 2; w.position.set(cx + b, 33, cz + a); } else { w.rotation.x = Math.PI / 2; w.position.set(cx + a, 33, cz + b); }
     w.castShadow = true; G.add(w);
   }
+}
+/* REV G: classic Hindustan Ambassador – rounded humpback body (extruded side profile with wheel arches),
+   separate cabin, chrome grille / bumpers / hubcaps, round headlamps in the front fenders.
+   axis 'z' = car length along z, nose towards -z (same convention as car()). */
+function ambassador(cx, cz, axis, color) {
+  const body = mat({ color, roughness: .22, metalness: .35 });
+  const chrome = M.ambChrome || (M.ambChrome = mat({ color: 0xe4e7ea, roughness: .18, metalness: .55, emissive: 0x2a2a2a })), z = axis === 'z';
+  const place = g => { if (z) g.rotateY(-Math.PI / 2); const m = new THREE.Mesh(g, g.userData.m); m.position.set(cx, 0, cz); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
+  const extr = (shape, depth, m, bevel = 6) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 14 }); g.translate(0, 0, -depth / 2); g.computeVertexNormals(); g.userData.m = m; return place(g); };
+  // lower body: long rounded bonnet, tall fenders, rounded boot, wheel arches cut out
+  const s = new THREE.Shape();
+  s.moveTo(-204, 30); s.lineTo(-178, 30); s.absarc(-140, 33, 38, Math.PI, 0, true);
+  s.lineTo(92, 30); s.absarc(130, 33, 38, Math.PI, 0, true); s.lineTo(204, 30);
+  s.quadraticCurveTo(216, 34, 216, 58); s.quadraticCurveTo(216, 86, 196, 94);   // rounded tail
+  s.quadraticCurveTo(160, 103, 128, 104);                                       // boot deck
+  s.lineTo(-52, 102);                                                           // waist / cowl
+  s.quadraticCurveTo(-150, 100, -196, 90);                                      // long bonnet
+  s.quadraticCurveTo(-216, 84, -216, 62); s.quadraticCurveTo(-216, 34, -204, 30);
+  extr(s, 154, body, 7);
+  // cabin (greenhouse) – dark glass with body-coloured roof
+  const c = new THREE.Shape();
+  c.moveTo(-50, 101); c.quadraticCurveTo(-30, 128, -16, 148); c.quadraticCurveTo(-6, 156, 12, 157);
+  c.lineTo(76, 157); c.quadraticCurveTo(96, 156, 104, 146); c.quadraticCurveTo(118, 126, 130, 103); c.lineTo(-50, 101);
+  extr(c, 128, M.carGlass, 3);
+  const r = new THREE.Shape();
+  r.moveTo(-14, 147); r.quadraticCurveTo(-5, 157, 12, 159); r.lineTo(76, 159); r.quadraticCurveTo(97, 158, 104, 147); r.lineTo(-14, 147);
+  extr(r, 132, body, 3);
+  // local helpers (a = along the car, b = across)
+  const R = (a0, a1, b0, b1, y0, y1, m) => z ? box(cx + b0, cx + b1, cz + a0, cz + a1, y0, y1, m) : box(cx + a0, cx + a1, cz + b0, cz + b1, y0, y1, m);
+  const S = (a, b, y, rr, m, f = 1) => z ? sphere(cx + b, y, cz + a, rr, m, 1, 1, f) : sphere(cx + a, y, cz + b, rr, m, f, 1, 1);
+  for (const b of [-67, 67]) { R(42, 47, b - 1, b + 1, 104, 147, body); R(-48, -40, b - 1, b + 1, 102, 108, chrome); }   // B-pillars, quarter-light bases
+  // chrome grille with horizontal slats + round headlamps + parking lamps
+  R(-225, -219, -36, 36, 52, 82, chrome);
+  for (let y = 56; y < 80; y += 5) R(-226, -224, -32, 32, y, y + 2.2, M.black);
+  for (const b of [-58, 58]) { S(-219, b, 72, 11, chrome, .5); S(-222, b, 72, 9, M.lamp, .45); S(-221, b * 1.25, 50, 4, M.sconce, .6); }
+  // bumpers, number plates, tail lamps
+  R(-232, -222, -86, 86, 32, 46, chrome); R(222, 232, -86, 86, 32, 46, chrome);
+  R(-234, -232, -26, 26, 36, 50, M.white); R(232, 234, -26, 26, 48, 62, M.white);
+  for (const b of [-72, 72]) R(214, 219, b - 6, b + 6, 66, 88, mat({ color: 0xaa1111, emissive: 0x550000 }));
+  // side chrome strip, door handles, mirrors
+  for (const b of [-84.5, 84.5]) { R(-200, 205, b - .8, b + .8, 84, 87, chrome); for (const a of [-10, 95]) R(a, a + 14, b - 1.5, b + 1.5, 92, 95, chrome); }
+  for (const b of [-80, 80]) { R(-120, -118, b - 1, b + 1, 104, 116, chrome); S(-119, b * 1.04, 118, 6, chrome); }
+  // wheels: black tyres, chrome hubcaps
+  for (const a of [-140, 130]) for (const b of [-70, 70]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(32, 32, 22, 22), M.tyre);
+    const hc = new THREE.Mesh(new THREE.CylinderGeometry(17, 19, 4, 20), chrome);
+    const ob = b + Math.sign(b) * 12;
+    if (z) { w.rotation.z = hc.rotation.z = Math.PI / 2; w.position.set(cx + b, 32, cz + a); hc.position.set(cx + ob, 32, cz + a); }
+    else { w.rotation.x = hc.rotation.x = Math.PI / 2; w.position.set(cx + a, 32, cz + b); hc.position.set(cx + a, 32, cz + ob); }
+    w.castShadow = true; G.add(w); G.add(hc);
+  }
+  if (z) addCol(cx - 88, cx + 88, cz - 234, cz + 234, 0, 160, 'car'); else addCol(cx - 234, cx + 234, cz - 88, cz + 88, 0, 160, 'car');
 }
 function wc(x, z, face, y = 0) { // face = direction user faces when seated
   cyl(x, z, y, y + 40, 19, M.porcelain, { col: 'furn' });
@@ -1054,7 +1106,7 @@ wall(948, 1317, 1772, 1795, 0, 300, [{ a: 1040, b: 1220, t: 'win', s: 100, h: 21
 wall(526, 549, 1352, 1772, 0, 300);
 box(526, 560, 1846, 1880, 0, 300, M.stoneClad, { col: 'wall' }); box(914, 948, 1846, 1880, 0, 300, M.stoneClad, { col: 'wall' });
 car(748, 1640, 'z', 0x8b1e1e);
-car(120, 1630, 'z', 0xeeeeee); car(340, 1630, 'z', 0x50565e);
+ambassador(120, 1630, 'z', 0xf3f1ea); car(340, 1630, 'z', 0x50565e);   // REV G: classic white Ambassador replaces the white car
 car(1140, 2080, 'x', 0xdddddd); car(1140, 2300, 'x', 0x2a3b55);
 
 // ---- GF bedrooms & baths ----
