@@ -27,6 +27,7 @@
   #tp button.on{background:#c98a2b}
   #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);z-index:4;pointer-events:none}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;z-index:20;background:#111}
+  @media (max-width: 640px) { #overlay .card{width:92vw;max-width:92vw;box-sizing:border-box;overflow-x:hidden;overflow-wrap:anywhere;padding:18px 18px;max-height:88vh;overflow:auto} #overlay h1{font-size:20px} #overlay h2{font-size:12px} #overlay table{font-size:13px;width:100%;table-layout:fixed} #overlay td{white-space:normal} #overlay .go button{margin:6px 6px 0 0} }
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -1371,7 +1372,7 @@ overlay.addEventListener('click', e => {
   if (mode === 'orbit') toggleMode(); else lockPointer();
 });
 function setFront() {
-  mode = 'orbit'; document.exitPointerLock(); orbit.enabled = true;
+  mode = 'orbit'; unlockPointer(); orbit.enabled = true;
   groups.roof.visible = true; groups.upper.visible = true;
   camera.position.set(-22, 3.2, 10.0); orbit.target.set(6.5, 3.8, 10.0); orbit.update();
   document.getElementById('cross').style.display = 'none';
@@ -1398,7 +1399,7 @@ addEventListener('keyup', e => keys[e.code] = false);
 
 function toggleMode() {
   if (mode === 'walk') {
-    mode = 'orbit'; document.exitPointerLock(); overlay.style.display = 'none';
+    mode = 'orbit'; unlockPointer(); overlay.style.display = 'none';
     groups.roof.visible = false; orbit.enabled = true;
     camera.position.set(P.x / 100 + 14, 22, P.z / 100 + 14 > 40 ? 30 : P.z / 100 + 14);
     orbit.target.set(7.2, 1.5, 9.5); orbit.update();
@@ -1454,7 +1455,9 @@ const btnFF = document.createElement('button'); btnFF.textContent = 'Toggle 1st 
 const btnNight = document.createElement('button'); btnNight.textContent = 'Lighting (L)'; btnNight.onclick = e => { e.stopPropagation(); toggleNight(); }; tpDiv.appendChild(btnNight);
 
 /* ---- Phone / tablet touch controls: left joystick to walk, drag anywhere else to look ---- */
-function lockPointer() { if (TOUCH) { overlay.style.display = 'none'; return; } renderer.domElement.requestPointerLock(); }
+// Pointer Lock does not exist on iPhone/iPad Safari – every call is guarded
+function lockPointer() { const el = renderer.domElement; if (TOUCH || !el.requestPointerLock) { overlay.style.display = "none"; return; } try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { overlay.style.display = "none"; } }
+function unlockPointer() { try { if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); } catch (e) { } }
 const joy = { x: 0, y: 0, id: null, lookId: null, lx: 0, ly: 0 };
 const joyEl = document.createElement('div'), knob = document.createElement('div');
 joyEl.style.cssText = 'position:fixed;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);z-index:7;display:none;touch-action:none';
