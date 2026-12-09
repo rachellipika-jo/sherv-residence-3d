@@ -45,7 +45,7 @@
 </script>
 <div id="overlay"><div class="card">
   <h1>Residence for Sherv – Mavelikara</h1>
-  <h2>Interactive walkthrough built from Ground &amp; First Floor plans (Option 01) · REV G: classic Hindustan Ambassador in the car parking; REV F: sited in Mavelikara, Kerala – village road, coconut palms &amp; neighbouring homes; REV E: long bedroom windows, 3-bar glazing; REV D: open living–dining, wall-hung TV, sliding doors; REV C: realistic interiors – bathrooms, living, dining, working kitchen, bedrooms &amp; wardrobes</h2>
+  <h2>Interactive walkthrough built from Ground &amp; First Floor plans (Option 01) · REV I: Ambassador detailed from reference photo (chrome grille, round headlamps, KL plate, alloys); REV H: three cars – black Ambassador, white Tata Punch, blue BMW; REV G: classic Hindustan Ambassador; REV F: sited in Mavelikara, Kerala – village road, coconut palms &amp; neighbouring homes; REV E: long bedroom windows, 3-bar glazing; REV D: open living–dining, wall-hung TV, sliding doors; REV C: realistic interiors – bathrooms, living, dining, working kitchen, bedrooms &amp; wardrobes</h2>
   <table>
     <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Walk</td></tr>
     <tr><td>Mouse</td><td>Look around</td></tr>
@@ -562,27 +562,134 @@ function ambassador(cx, cz, axis, color) {
   const R = (a0, a1, b0, b1, y0, y1, m) => z ? box(cx + b0, cx + b1, cz + a0, cz + a1, y0, y1, m) : box(cx + a0, cx + a1, cz + b0, cz + b1, y0, y1, m);
   const S = (a, b, y, rr, m, f = 1) => z ? sphere(cx + b, y, cz + a, rr, m, 1, 1, f) : sphere(cx + a, y, cz + b, rr, m, f, 1, 1);
   for (const b of [-67, 67]) { R(42, 47, b - 1, b + 1, 104, 147, body); R(-48, -40, b - 1, b + 1, 102, 108, chrome); }   // B-pillars, quarter-light bases
-  // chrome grille with horizontal slats + round headlamps + parking lamps
-  R(-225, -219, -36, 36, 52, 82, chrome);
-  for (let y = 56; y < 80; y += 5) R(-226, -224, -32, 32, y, y + 2.2, M.black);
-  for (const b of [-58, 58]) { S(-219, b, 72, 11, chrome, .5); S(-222, b, 72, 9, M.lamp, .45); S(-221, b * 1.25, 50, 4, M.sconce, .6); }
-  // bumpers, number plates, tail lamps
-  R(-232, -222, -86, 86, 32, 46, chrome); R(222, 232, -86, 86, 32, 46, chrome);
-  R(-234, -232, -26, 26, 36, 50, M.white); R(232, 234, -26, 26, 48, 62, M.white);
-  for (const b of [-72, 72]) R(214, 219, b - 6, b + 6, 66, 88, mat({ color: 0xaa1111, emissive: 0x550000 }));
-  // side chrome strip, door handles, mirrors
+  // REV I: front end detailed from the reference photo (black Ambassador, Kerala plate)
+  carMats();
+  const pod = (a, b, y, r, len, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 28), m); if (z) { c.rotation.x = Math.PI / 2; c.position.set(cx + b, y, cz + a); } else { c.rotation.z = Math.PI / 2; c.position.set(cx + a, y, cz + b); } c.castShadow = true; G.add(c); return c; };
+  // prominent round headlamps in chrome rings on top of the front fenders
+  for (const b of [-60, 60]) { pod(-221, b, 84, 13.5, 10, chrome); pod(-226.5, b, 84, 10.5, 2, M.lamp); pod(-227.2, b, 84, 3, 1, chrome); }
+  // amber round indicators below the headlamps, small lamps under the bumper
+  const amber = M.ambAmber || (M.ambAmber = mat({ color: 0xff8a1a, emissive: 0xff6a00, emissiveIntensity: .9 }));
+  for (const b of [-62, 62]) { pod(-224, b, 60, 6, 4, chrome); pod(-226.3, b, 60, 4.8, 1, amber); pod(-237.5, b * .85, 33, 3.5, 2, M.lamp); }
+  // wide chrome grille: black backing, chrome surround, many horizontal chrome slats, small red badge
+  R(-226, -220, -45, 45, 48, 80, M.black);
+  R(-228, -225, -47, 47, 78, 81, chrome); R(-228, -225, -47, 47, 47, 50, chrome); for (const bb of [-47, 44]) R(-228, -225, bb, bb + 3, 47, 81, chrome);
+  for (let y = 52; y < 77; y += 3.6) R(-227.5, -226, -44, 44, y, y + 1.6, chrome);
+  R(-229, -228, 26, 38, 54, 57, M.carRed);
+  // chrome strip + badge down the centre of the bonnet (follows the bonnet curve, +7 bevel)
+  { const q = t => [(1 - t) * (1 - t) * -52 + 2 * t * (1 - t) * -150 + t * t * -196, (1 - t) * (1 - t) * 102 + 2 * t * (1 - t) * 100 + t * t * 90 + 7.6];
+    const pts = []; for (let i = 0; i <= 16; i++) { const [aa, yy] = q(i / 16); pts.push(z ? new V3(cx, yy, cz + aa) : new V3(cx + aa, yy, cz)); }
+    const st = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 1.6, 6), chrome); G.add(st); }   // smooth chrome bonnet strip
+  R(-205, -199, -5, 5, 95, 98.5, chrome);
+  // big chrome bumpers with black rubber strip, wrapping round the corners
+  R(-236, -224, -90, 90, 30, 46, chrome); R(-237, -236, -90, 90, 37, 40, M.black); for (const bb of [-90, 84]) R(-230, -212, bb, bb + 6, 30, 46, chrome);
+  R(224, 236, -90, 90, 30, 46, chrome); R(236, 237, -90, 90, 37, 40, M.black); for (const bb of [-90, 84]) R(212, 230, bb, bb + 6, 30, 46, chrome);
+  // white Kerala (KL-31 Mavelikara) number plates on the bumpers
+  const plateMat = M.ambPlate || (M.ambPlate = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f7f7f2'; x.fillRect(0, 0, 256, 64); x.strokeStyle = '#111'; x.lineWidth = 4; x.strokeRect(3, 3, 250, 58); x.fillStyle = '#111'; x.font = 'bold 40px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('KL 31 A 1957', 128, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: .5 }); })());
+  for (const [a, y, d] of [[-237.6, 41, -1], [237.6, 55, 1]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(54, 13.5), plateMat); if (z) { p.position.set(cx, y, cz + a); p.rotation.y = d < 0 ? Math.PI : 0; } else { p.position.set(cx + a, y, cz); p.rotation.y = d < 0 ? -Math.PI / 2 : Math.PI / 2; } G.add(p); }
+  R(229, 236, -28, 28, 48, 62, M.black);
+  for (const b of [-72, 72]) R(214, 219, b - 6, b + 6, 66, 88, M.carRed);
+  // side chrome strip, chrome window sill line, door handles, black door mirrors, wipers
   for (const b of [-84.5, 84.5]) { R(-200, 205, b - .8, b + .8, 84, 87, chrome); for (const a of [-10, 95]) R(a, a + 14, b - 1.5, b + 1.5, 92, 95, chrome); }
-  for (const b of [-80, 80]) { R(-120, -118, b - 1, b + 1, 104, 116, chrome); S(-119, b * 1.04, 118, 6, chrome); }
-  // wheels: black tyres, chrome hubcaps
+  for (const b of [-68, 68]) R(-46, 128, b - 1, b + 1, 101.5, 103.5, chrome);
+  for (const b of [-1, 1]) { R(-44, -38, b * 70, b * 78, 106, 108, M.black); R(-46, -34, b > 0 ? 78 : -92, b > 0 ? 92 : -78, 106, 117, body); }
+  R(-47, -44, -52, -6, 105, 106.5, M.black); R(-47, -44, 6, 52, 105, 106.5, M.black);
+  // wheels: black tyres with silver multi-spoke alloys
   for (const a of [-140, 130]) for (const b of [-70, 70]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(32, 32, 22, 22), M.tyre);
-    const hc = new THREE.Mesh(new THREE.CylinderGeometry(17, 19, 4, 20), chrome);
-    const ob = b + Math.sign(b) * 12;
-    if (z) { w.rotation.z = hc.rotation.z = Math.PI / 2; w.position.set(cx + b, 32, cz + a); hc.position.set(cx + ob, 32, cz + a); }
-    else { w.rotation.x = hc.rotation.x = Math.PI / 2; w.position.set(cx + a, 32, cz + b); hc.position.set(cx + a, 32, cz + ob); }
-    w.castShadow = true; G.add(w); G.add(hc);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(32, 32, 22, 24), M.tyre);
+    if (z) { w.rotation.z = Math.PI / 2; w.position.set(cx + b, 32, cz + a); } else { w.rotation.x = Math.PI / 2; w.position.set(cx + a, 32, cz + b); }
+    w.castShadow = true; G.add(w);
+    const hub = new THREE.Group(), out = Math.sign(b);
+    hub.add(new THREE.Mesh(new THREE.TorusGeometry(19.5, 2.6, 8, 28), M.alloy));
+    hub.add(new THREE.Mesh(new THREE.CircleGeometry(19, 28), M.carTrim));
+    for (let i = 0; i < 8; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(18, 3.6, 2.4), M.alloy); sp.rotation.z = i / 8 * Math.PI * 2; sp.position.set(Math.cos(sp.rotation.z) * 9, Math.sin(sp.rotation.z) * 9, .8); hub.add(sp); }
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 3, 16), M.alloy); cap.rotation.x = Math.PI / 2; cap.position.z = 1.5; hub.add(cap);
+    if (z) { hub.rotation.y = out > 0 ? Math.PI / 2 : -Math.PI / 2; hub.position.set(cx + b + out * 11.5, 32, cz + a); }
+    else { hub.rotation.y = out > 0 ? 0 : Math.PI; hub.position.set(cx + a, 32, cz + b + out * 11.5); }
+    G.add(hub);
   }
   if (z) addCol(cx - 88, cx + 88, cz - 234, cz + 234, 0, 160, 'car'); else addCol(cx - 234, cx + 234, cz - 88, cz + 88, 0, 160, 'car');
+}
+/* REV H: shared kit for profile-modelled cars (a = along the car, nose at -a; b = across; axis 'z' = length along z) */
+function carKit(cx, cz, axis) {
+  const z = axis === 'z';
+  const extr = (shape, depth, m, bevel = 6) => {
+    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 14 });
+    g.translate(0, 0, -depth / 2); if (z) g.rotateY(-Math.PI / 2); g.computeVertexNormals();
+    const mm = new THREE.Mesh(g, m); mm.position.set(cx, 0, cz); mm.castShadow = true; mm.receiveShadow = true; G.add(mm); return mm;
+  };
+  const R = (a0, a1, b0, b1, y0, y1, m) => z ? box(cx + b0, cx + b1, cz + a0, cz + a1, y0, y1, m) : box(cx + a0, cx + a1, cz + b0, cz + b1, y0, y1, m);
+  const S = (a, b, y, r, m, f = 1) => z ? sphere(cx + b, y, cz + a, r, m, 1, 1, f) : sphere(cx + a, y, cz + b, r, m, f, 1, 1);
+  const wheel = (a, b, r, w, rim, rimR, spokes = 0) => {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24), M.tyre), h = new THREE.Mesh(new THREE.CylinderGeometry(rimR, rimR, 3, 24), rim);
+    const ob = b + Math.sign(b) * (w / 2 + .5);
+    if (z) { t.rotation.z = h.rotation.z = Math.PI / 2; t.position.set(cx + b, r, cz + a); h.position.set(cx + ob, r, cz + a); }
+    else { t.rotation.x = h.rotation.x = Math.PI / 2; t.position.set(cx + a, r, cz + b); h.position.set(cx + a, r, cz + ob); }
+    t.castShadow = true; G.add(t); G.add(h);
+    for (let i = 0; i < spokes; i++) { const an = i / spokes * Math.PI * 2, ya = r + Math.sin(an) * rimR * .55, aa = a + Math.cos(an) * rimR * .55; R(aa - 2, aa + 2, ob - 1, ob + 1, ya - 2, ya + 2, M.tyre); }
+  };
+  const col = (L, W, H) => { if (z) addCol(cx - W, cx + W, cz - L, cz + L, 0, H, 'car'); else addCol(cx - L, cx + L, cz - W, cz + W, 0, H, 'car'); };
+  return { extr, R, S, wheel, col };
+}
+const carMats = () => M.carChrome || Object.assign(M, {
+  carChrome: mat({ color: 0xe4e7ea, roughness: .18, metalness: .55, emissive: 0x2a2a2a }),
+  carTrim: mat({ color: 0x1c1c1e, roughness: .6 }),
+  carRed: mat({ color: 0xc01818, emissive: 0x600000, roughness: .3 }),
+  carLed: mat({ color: 0xffffff, emissive: 0xeaf2ff, emissiveIntensity: 1.2 }),
+  alloy: mat({ color: 0xb9bdc2, roughness: .25, metalness: .7, emissive: 0x1a1a1a }),
+});
+// Tata Punch style micro-SUV: tall, short, upright, black wheel-arch cladding, dual-tone black roof, split lamps
+function punch(cx, cz, axis, color) {
+  carMats(); const K = carKit(cx, cz, axis), body = mat({ color, roughness: .25, metalness: .3 });
+  const s = new THREE.Shape();
+  s.moveTo(-182, 40); s.lineTo(-165, 40); s.absarc(-125, 37, 41, Math.PI, 0, true); s.lineTo(82, 40); s.absarc(123, 37, 41, Math.PI, 0, true); s.lineTo(182, 40);
+  s.quadraticCurveTo(191, 44, 191, 64); s.lineTo(190, 100); s.quadraticCurveTo(189, 110, 180, 111);
+  s.lineTo(-58, 109); s.quadraticCurveTo(-150, 108, -182, 102); s.quadraticCurveTo(-192, 98, -192, 82); s.lineTo(-191, 52); s.quadraticCurveTo(-190, 41, -182, 40);
+  K.extr(s, 160, body, 7);
+  const c = new THREE.Shape();
+  c.moveTo(-56, 108); c.quadraticCurveTo(-34, 132, -14, 150); c.lineTo(164, 152); c.quadraticCurveTo(180, 150, 184, 136); c.lineTo(186, 110); c.lineTo(-56, 108);
+  K.extr(c, 138, M.carGlass, 3);
+  const r = new THREE.Shape(); r.moveTo(-14, 149); r.quadraticCurveTo(-10, 156, 0, 157); r.lineTo(166, 158); r.quadraticCurveTo(183, 156, 185, 145); r.lineTo(185, 140); r.lineTo(-14, 149);
+  K.extr(r, 142, M.carTrim, 3);                                                                    // black floating roof
+  for (const b of [-1, 1]) K.R(166, 187, b > 0 ? 52 : -72, b > 0 ? 72 : -52, 110, 146, body);            // body-colour D-pillars frame the rear glass
+  for (const b of [-60, 60]) { K.R(-5, 160, b - 2, b + 2, 160, 164, M.carChrome); for (const a of [36, 120]) K.R(a, a + 4, b * 1.16 - 1, b * 1.16 + 1, 111, 150, M.carTrim); }   // roof rails, B/C pillars
+  for (const b of [-86, 86]) { K.R(-176, 178, b - 2, b + 2, 40, 54, M.carTrim); for (const a of [-125, 123]) K.R(a - 46, a + 46, b - 2.5, b + 2.5, 54, 62, M.carTrim); for (const a of [-20, 88]) K.R(a, a + 16, b - 2, b + 2, 96, 99, M.carTrim); }
+  // front: slim LED DRLs on top, black grille, lamps low in the bumper, silver skid plate
+  K.R(-198, -192, -44, 44, 60, 92, M.carTrim);
+  for (const b of [-1, 1]) { K.R(-196, -191, b > 0 ? 46 : -80, b > 0 ? 80 : -46, 96, 100, M.carLed); K.R(-197, -192, b > 0 ? 54 : -78, b > 0 ? 78 : -54, 64, 76, M.carLed); }
+  K.R(-200, -192, -86, 86, 40, 58, M.carTrim); K.R(-202, -198, -40, 40, 42, 50, M.carChrome); K.R(-203, -201, -24, 24, 60, 72, M.white);
+  // rear: tail lamps, bumper, plate, mirrors
+  for (const b of [-70, 70]) K.R(189, 194, b - 14, b + 14, 86, 100, M.carRed);
+  K.R(190, 198, -88, 88, 40, 60, M.carTrim); K.R(196, 199, -24, 24, 64, 76, M.white);
+  for (const b of [-88, 88]) K.R(-60, -44, b - 6, b + 6, 108, 120, M.carTrim);
+  for (const a of [-125, 123]) for (const b of [-72, 72]) K.wheel(a, b, 34, 22, M.alloy, 21, 5);
+  K.col(200, 90, 165);
+}
+// BMW-style saloon in blue: long low body, kidney grille, slim angled lamps, fastback-style roofline, alloys
+function bmw(cx, cz, axis, color) {
+  carMats(); const K = carKit(cx, cz, axis), body = mat({ color, roughness: .18, metalness: .55 });
+  const s = new THREE.Shape();
+  s.moveTo(-226, 30); s.lineTo(-188, 30); s.absarc(-150, 33, 38, Math.PI, 0, true); s.lineTo(97, 30); s.absarc(135, 33, 38, Math.PI, 0, true); s.lineTo(222, 30);
+  s.quadraticCurveTo(236, 34, 236, 58); s.quadraticCurveTo(236, 84, 222, 90); s.quadraticCurveTo(190, 96, 150, 96);
+  s.lineTo(-70, 94); s.quadraticCurveTo(-170, 90, -216, 80); s.quadraticCurveTo(-236, 74, -236, 56); s.quadraticCurveTo(-236, 32, -226, 30);
+  K.extr(s, 166, body, 8);
+  const c = new THREE.Shape();
+  c.moveTo(-74, 93); c.quadraticCurveTo(-40, 124, -6, 139); c.quadraticCurveTo(30, 145, 70, 142); c.quadraticCurveTo(118, 136, 156, 95); c.lineTo(-74, 93);
+  K.extr(c, 136, M.carGlass, 3);
+  const r = new THREE.Shape(); r.moveTo(-8, 137); r.quadraticCurveTo(30, 147, 70, 144); r.quadraticCurveTo(100, 141, 116, 130); r.lineTo(-8, 137);
+  K.extr(r, 140, body, 3);
+  for (const b of [-72, 72]) { K.R(38, 43, b - 1, b + 1, 96, 138, M.carTrim); }
+  for (const b of [-91, 91]) { K.R(-200, 220, b - 1, b + 1, 38, 46, M.carTrim); K.R(-90, 140, b - .8, b + .8, 92, 94, M.carChrome); for (const a of [-30, 70]) K.R(a, a + 16, b - 1.5, b + 1.5, 84, 87, M.carChrome); }
+  // kidney grille (two rounded tall-ish openings with chrome surround), slim LED headlamps, lower intakes
+  for (const b of [-18, 18]) { K.R(-239, -232, b - 13, b + 13, 50, 70, M.carChrome); K.R(-240.5, -238, b - 10, b + 10, 53, 67, M.carTrim); }
+  for (const b of [-1, 1]) { K.R(-231, -221, b > 0 ? 36 : -80, b > 0 ? 80 : -36, 70, 77, M.carLed); K.R(-235, -229, b > 0 ? 40 : -76, b > 0 ? 76 : -40, 64, 70, M.carTrim); }
+  K.R(-239, -233, -70, 70, 36, 48, M.carTrim); K.R(-241, -239, -26, 26, 38, 49, M.white);
+  // rear: slim L-shaped tail lamps, diffuser, twin exhausts, plate
+  for (const b of [-1, 1]) { K.R(229, 237, b > 0 ? 44 : -84, b > 0 ? 84 : -44, 74, 82, M.carRed); K.R(232, 239, b > 0 ? 76 : -84, b > 0 ? 84 : -76, 60, 82, M.carRed); }
+  K.R(236, 242, -80, 80, 30, 44, M.carTrim); K.R(238, 240, -24, 24, 52, 64, M.white);
+  for (const b of [-50, 50]) { const x = b; if (axis === 'z') cyl(cx + x, cz + 241, 34, 42, 5, M.carChrome); else cyl(cx + 241, cz + x, 34, 42, 5, M.carChrome); }
+  for (const b of [-92, 92]) K.R(-78, -62, b - 6, b + 6, 94, 104, body);
+  for (const a of [-150, 135]) for (const b of [-76, 76]) K.wheel(a, b, 33, 24, M.alloy, 24, 10);
+  K.col(246, 94, 145);
 }
 function wc(x, z, face, y = 0) { // face = direction user faces when seated
   cyl(x, z, y, y + 40, 19, M.porcelain, { col: 'furn' });
@@ -1105,9 +1212,9 @@ wall(948, 1317, 1772, 1795, 0, 300, [{ a: 1040, b: 1220, t: 'win', s: 100, h: 21
 // ---- car porch ----
 wall(526, 549, 1352, 1772, 0, 300);
 box(526, 560, 1846, 1880, 0, 300, M.stoneClad, { col: 'wall' }); box(914, 948, 1846, 1880, 0, 300, M.stoneClad, { col: 'wall' });
-car(748, 1640, 'z', 0x8b1e1e);
-ambassador(120, 1630, 'z', 0xf3f1ea); car(340, 1630, 'z', 0x50565e);   // REV G: classic white Ambassador replaces the white car
-car(1140, 2080, 'x', 0xdddddd); car(1140, 2300, 'x', 0x2a3b55);
+bmw(748, 1640, 'z', 0x1f4fa8);
+// REV H: exactly three cars – black Ambassador, white Tata Punch (open parking), blue BMW (under the car porch)
+ambassador(120, 1630, 'z', 0x111114); punch(340, 1630, 'z', 0xf2f2ef);
 
 // ---- GF bedrooms & baths ----
 function bedroom(mirror, y, duvet) {
