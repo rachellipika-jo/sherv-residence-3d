@@ -35,6 +35,13 @@
 </head>
 <body>
 <div id="loading">Loading 3D model…</div>
+<script>
+  // show any start-up error on screen (phones have no developer console)
+  function showErr(m) { var d = document.getElementById("loading"); if (d) { d.style.cssText += ";flex-direction:column;padding:24px;text-align:center;font-size:15px"; d.innerHTML = "Could not start the 3D model.<br><br><small style=\"opacity:.8\">" + String(m).replace(/</g, "&lt;") + "</small><br><br><small>Send a screenshot of this message.</small>"; } }
+  addEventListener("error", function (e) { showErr((e.message || "Script failed to load") + (e.lineno ? " (line " + e.lineno + ")" : "")); }, true);
+  addEventListener("unhandledrejection", function (e) { showErr(e.reason && e.reason.message || e.reason); });
+  setTimeout(function () { var d = document.getElementById("loading"); if (d && d.textContent.indexOf("Loading") === 0) d.innerHTML = "Still loading…<br><small style=\"opacity:.8\">Check the internet connection – the 3D engine downloads from cdn.jsdelivr.net.</small>"; }, 25000);
+</script>
 <div id="overlay"><div class="card">
   <h1>Residence for Sherv – Mavelikara</h1>
   <h2>Interactive walkthrough built from Ground &amp; First Floor plans (Option 01) · REV F: sited in Mavelikara, Kerala – village road, coconut palms &amp; neighbouring homes; REV E: long bedroom windows, 3-bar glazing; REV D: open living–dining, wall-hung TV, sliding doors; REV C: realistic interiors – bathrooms, living, dining, working kitchen, bedrooms &amp; wardrobes</h2>
@@ -69,12 +76,17 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
    y = up.  Building outer box: x 0..1437, z -52..1795.
    ============================================================ */
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// Phone mode: iPhone/Android Safari/Chrome have far tighter GPU + memory limits than a laptop.
+// Add ?full to the URL to force the full-quality version, ?lite to force phone mode on a laptop.
+const QS = new URLSearchParams(location.search);
 const TOUCH = matchMedia("(pointer: coarse)").matches;   // phones / tablets (touch laptops keep mouse controls)
-renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));
+const LITE = QS.has("lite") || (TOUCH && !QS.has("full"));
+const renderer = new THREE.WebGLRenderer({ antialias: !LITE, powerPreference: LITE ? "default" : "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !LITE;                         // phone mode: no real-time shadows
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.addEventListener("webglcontextlost", e => { e.preventDefault(); const d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;z-index:30;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;font-size:17px"; d.textContent = "The phone ran out of graphics memory. Close other tabs and reload, or open the link with ?lite at the end."; document.body.appendChild(d); });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -848,14 +860,14 @@ lwall(-158, 1567, -900, -880); lwall(-2400, -158, 2600, 2620, 120);
   const blocked = (x, z) => (x > -350 && x < 1750 && z > -450 && z < 2760) || (z > 2560 && z < 3330) ||
     (x > -2500 && x < -160 && z > -150 && z < 2300) || HS.some(([a, b, c, d]) => x > a - 260 && x < b + 260 && z > c - 260 && z < d + 260);
   let n = 0, guard = 0;
-  while (n < 85 && guard++ < 3000) {
+  while (n < (LITE ? 30 : 85) && guard++ < 3000) {
     const x = -5500 + Math.random() * 12500, z = -3500 + Math.random() * 9000;
     if (blocked(x, z)) continue;
     palm(x, z, 900 + Math.random() * 700, .02 + Math.random() * .1); n++;
   }
   for (const [x, z] of [[-1500, 2450], [-900, -500], [-1900, -900], [-3000, 1200], [1900, 3500], [-400, 3500], [2950, 1500], [3700, 800], [2000, -900], [-2900, 4500], [4800, 3500]]) palm(x, z, 1100 + Math.random() * 400, .05 + Math.random() * .08);
   n = 0; guard = 0;
-  while (n < 26 && guard++ < 2000) {
+  while (n < (LITE ? 8 : 26) && guard++ < 2000) {
     const x = -4500 + Math.random() * 10000, z = -2500 + Math.random() * 8000;
     if (blocked(x, z)) continue;
     banana(x, z, .9 + Math.random() * .4); n++;
@@ -1405,7 +1417,7 @@ let presetIdx = -1;
 function toggleNight() {
   presetIdx = (presetIdx + 1) % PRESETS.length; const p = PRESETS[presetIdx];
   scene.background = p.sky; scene.fog.color.set(p.fog);
-  sun.intensity = p.sun; sun.color.set(p.sunC); hemi.intensity = p.hemi; hemi.color.set(p.hemiC); amb.intensity = p.amb;
+  sun.intensity = p.sun; sun.color.set(p.sunC); hemi.intensity = p.hemi * (LITE ? 1.7 : 1); hemi.color.set(p.hemiC); amb.intensity = p.amb * (LITE ? 2.2 : 1);
   roomLights.forEach(l => l.intensity = p.room); extLights.forEach(l => l.intensity = p.ext);
   M.lamp.emissiveIntensity = p.lamp; M.shade.emissiveIntensity = p.lamp / 2; M.sconce.emissiveIntensity = p.sconce; M.led.emissiveIntensity = p.lamp * .9; M.artPanel.emissiveIntensity = p.lamp * .7;
   const env = { Dusk: .3, Day: .9, Night: .12 }[p.name];
@@ -1544,6 +1556,13 @@ function animate() {
   renderer.render(scene, camera);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+// Phone mode: keep only a handful of point lights (each extra light is evaluated for every pixel)
+if (LITE) {
+  const keep = l => { const x = l.position.x * 100, z = l.position.z * 100; return (x > 453 && x < 1437 && z > 856 && z < 1352) || (Math.abs(x - 900) < 50 && z > 2900); };
+  for (const arr of [roomLights, extLights]) for (let i = arr.length - 1; i >= 0; i--) if (!keep(arr[i])) { scene.remove(arr[i]); arr.splice(i, 1); }
+  scene.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  sun.castShadow = false;
+}
 document.getElementById('loading').remove();
 setFront();
 animate();
