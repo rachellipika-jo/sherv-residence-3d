@@ -27,7 +27,6 @@
   #tp button.on{background:#c98a2b}
   #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7);z-index:4;pointer-events:none}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;z-index:20;background:#111}
-  @media (max-width: 640px) { #overlay .card{width:92vw;max-width:92vw;box-sizing:border-box;overflow-x:hidden;overflow-wrap:anywhere;padding:18px 18px;max-height:88vh;overflow:auto} #overlay h1{font-size:20px} #overlay h2{font-size:12px} #overlay table{font-size:13px;width:100%;table-layout:fixed} #overlay td{white-space:normal} #overlay .go button{margin:6px 6px 0 0} }
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -38,14 +37,14 @@
 <div id="loading">Loading 3D model…</div>
 <script>
   // show any start-up error on screen (phones have no developer console)
-  function showErr(m) { var d = document.getElementById("loading"); if (!d) { d = document.createElement("div"); d.id = "loading"; d.style.cssText = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;z-index:40;background:#111"; document.body.appendChild(d); } m = String(m) + (window.__stage ? " — at step: " + window.__stage : ""); if (d) { d.style.cssText += ";flex-direction:column;padding:24px;text-align:center;font-size:15px"; d.innerHTML = "Could not start the 3D model.<br><br><small style=\"opacity:.8\">" + String(m).replace(/</g, "&lt;") + "</small><br><br><small>Send a screenshot of this message.</small>"; } }
+  function showErr(m) { var d = document.getElementById("loading"); if (d) { d.style.cssText += ";flex-direction:column;padding:24px;text-align:center;font-size:15px"; d.innerHTML = "Could not start the 3D model.<br><br><small style=\"opacity:.8\">" + String(m).replace(/</g, "&lt;") + "</small><br><br><small>Send a screenshot of this message.</small>"; } }
   addEventListener("error", function (e) { showErr((e.message || "Script failed to load") + (e.lineno ? " (line " + e.lineno + ")" : "")); }, true);
   addEventListener("unhandledrejection", function (e) { showErr(e.reason && e.reason.message || e.reason); });
   setTimeout(function () { var d = document.getElementById("loading"); if (d && d.textContent.indexOf("Loading") === 0) d.innerHTML = "Still loading…<br><small style=\"opacity:.8\">Check the internet connection – the 3D engine downloads from cdn.jsdelivr.net.</small>"; }, 25000);
 </script>
 <div id="overlay"><div class="card">
   <h1>Residence for Sherv – Mavelikara</h1>
-  <h2>Interactive walkthrough · REV L: kitchen pantry added in the working kitchen (138 x 150, door to the west, shelves); REV K items kept</h2>
+  <h2>Interactive walkthrough built from Ground &amp; First Floor plans (Option 01) · REV F: sited in Mavelikara, Kerala – village road, coconut palms &amp; neighbouring homes; REV E: long bedroom windows, 3-bar glazing; REV D: open living–dining, wall-hung TV, sliding doors; REV C: realistic interiors – bathrooms, living, dining, working kitchen, bedrooms &amp; wardrobes</h2>
   <table>
     <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Walk</td></tr>
     <tr><td>Mouse</td><td>Look around</td></tr>
@@ -70,9 +69,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-// Build in stages so the phone repaints between steps and shows where it is (helps diagnose phone crashes)
-async function tick(msg) { const d = document.getElementById("loading"); if (d) d.textContent = msg; window.__stage = msg; await new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 20); } }; requestAnimationFrame(go); setTimeout(go, 80); }); }
-await tick("Starting 3D engine…");
 
 /* ============================================================
    All geometry is authored in CENTIMETRES, straight from the plan.
@@ -103,7 +99,7 @@ scene.fog = new THREE.Fog(DAY_SKY.clone(), 45, 140);
 
 // image-based lighting: soft reflections on marble, glass, metal and polished wood
 const pmrem = new THREE.PMREMGenerator(renderer);
-if (!LITE) scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;   // phone mode: skip the reflection environment (GPU memory)
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 400);
 camera.rotation.order = 'YXZ';
 
@@ -532,165 +528,6 @@ function car(cx, cz, axis, color) {
     w.castShadow = true; G.add(w);
   }
 }
-/* REV G: classic Hindustan Ambassador – rounded humpback body (extruded side profile with wheel arches),
-   separate cabin, chrome grille / bumpers / hubcaps, round headlamps in the front fenders.
-   axis 'z' = car length along z, nose towards -z (same convention as car()). */
-function ambassador(cx, cz, axis, color) {
-  const body = mat({ color, roughness: .22, metalness: .35 });
-  const chrome = M.ambChrome || (M.ambChrome = mat({ color: 0xe4e7ea, roughness: .18, metalness: .55, emissive: 0x2a2a2a })), z = axis === 'z';
-  const place = g => { if (z) g.rotateY(-Math.PI / 2); const m = new THREE.Mesh(g, g.userData.m); m.position.set(cx, 0, cz); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
-  const extr = (shape, depth, m, bevel = 6) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 14 }); g.translate(0, 0, -depth / 2); g.computeVertexNormals(); g.userData.m = m; return place(g); };
-  // lower body: long rounded bonnet, tall fenders, rounded boot, wheel arches cut out
-  const s = new THREE.Shape();
-  s.moveTo(-204, 30); s.lineTo(-178, 30); s.absarc(-140, 33, 38, Math.PI, 0, true);
-  s.lineTo(92, 30); s.absarc(130, 33, 38, Math.PI, 0, true); s.lineTo(204, 30);
-  s.quadraticCurveTo(216, 34, 216, 58); s.quadraticCurveTo(216, 86, 196, 94);   // rounded tail
-  s.quadraticCurveTo(160, 103, 128, 104);                                       // boot deck
-  s.lineTo(-52, 102);                                                           // waist / cowl
-  s.quadraticCurveTo(-150, 100, -196, 90);                                      // long bonnet
-  s.quadraticCurveTo(-216, 84, -216, 62); s.quadraticCurveTo(-216, 34, -204, 30);
-  extr(s, 154, body, 7);
-  // cabin (greenhouse) – dark glass with body-coloured roof
-  const c = new THREE.Shape();
-  c.moveTo(-50, 101); c.quadraticCurveTo(-30, 128, -16, 148); c.quadraticCurveTo(-6, 156, 12, 157);
-  c.lineTo(76, 157); c.quadraticCurveTo(96, 156, 104, 146); c.quadraticCurveTo(118, 126, 130, 103); c.lineTo(-50, 101);
-  extr(c, 128, M.carGlass, 3);
-  const r = new THREE.Shape();
-  r.moveTo(-14, 147); r.quadraticCurveTo(-5, 157, 12, 159); r.lineTo(76, 159); r.quadraticCurveTo(97, 158, 104, 147); r.lineTo(-14, 147);
-  extr(r, 132, body, 3);
-  // local helpers (a = along the car, b = across)
-  const R = (a0, a1, b0, b1, y0, y1, m) => z ? box(cx + b0, cx + b1, cz + a0, cz + a1, y0, y1, m) : box(cx + a0, cx + a1, cz + b0, cz + b1, y0, y1, m);
-  const S = (a, b, y, rr, m, f = 1) => z ? sphere(cx + b, y, cz + a, rr, m, 1, 1, f) : sphere(cx + a, y, cz + b, rr, m, f, 1, 1);
-  for (const b of [-67, 67]) { R(42, 47, b - 1, b + 1, 104, 147, body); R(-48, -40, b - 1, b + 1, 102, 108, chrome); }   // B-pillars, quarter-light bases
-  // REV I: front end detailed from the reference photo (black Ambassador, Kerala plate)
-  carMats();
-  const pod = (a, b, y, r, len, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 28), m); if (z) { c.rotation.x = Math.PI / 2; c.position.set(cx + b, y, cz + a); } else { c.rotation.z = Math.PI / 2; c.position.set(cx + a, y, cz + b); } c.castShadow = true; G.add(c); return c; };
-  // prominent round headlamps in chrome rings on top of the front fenders
-  for (const b of [-60, 60]) { pod(-221, b, 84, 13.5, 10, chrome); pod(-226.5, b, 84, 10.5, 2, M.lamp); pod(-227.2, b, 84, 3, 1, chrome); }
-  // amber round indicators below the headlamps, small lamps under the bumper
-  const amber = M.ambAmber || (M.ambAmber = mat({ color: 0xff8a1a, emissive: 0xff6a00, emissiveIntensity: .9 }));
-  for (const b of [-62, 62]) { pod(-224, b, 60, 6, 4, chrome); pod(-226.3, b, 60, 4.8, 1, amber); pod(-237.5, b * .85, 33, 3.5, 2, M.lamp); }
-  // wide chrome grille: black backing, chrome surround, many horizontal chrome slats, small red badge
-  R(-226, -220, -45, 45, 48, 80, M.black);
-  R(-228, -225, -47, 47, 78, 81, chrome); R(-228, -225, -47, 47, 47, 50, chrome); for (const bb of [-47, 44]) R(-228, -225, bb, bb + 3, 47, 81, chrome);
-  for (let y = 52; y < 77; y += 3.6) R(-227.5, -226, -44, 44, y, y + 1.6, chrome);
-  R(-229, -228, 26, 38, 54, 57, M.carRed);
-  // chrome strip + badge down the centre of the bonnet (follows the bonnet curve, +7 bevel)
-  { const q = t => [(1 - t) * (1 - t) * -52 + 2 * t * (1 - t) * -150 + t * t * -196, (1 - t) * (1 - t) * 102 + 2 * t * (1 - t) * 100 + t * t * 90 + 7.6];
-    const pts = []; for (let i = 0; i <= 16; i++) { const [aa, yy] = q(i / 16); pts.push(z ? new V3(cx, yy, cz + aa) : new V3(cx + aa, yy, cz)); }
-    const st = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 1.6, 6), chrome); G.add(st); }   // smooth chrome bonnet strip
-  R(-205, -199, -5, 5, 95, 98.5, chrome);
-  // big chrome bumpers with black rubber strip, wrapping round the corners
-  R(-236, -224, -90, 90, 30, 46, chrome); R(-237, -236, -90, 90, 37, 40, M.black); for (const bb of [-90, 84]) R(-230, -212, bb, bb + 6, 30, 46, chrome);
-  R(224, 236, -90, 90, 30, 46, chrome); R(236, 237, -90, 90, 37, 40, M.black); for (const bb of [-90, 84]) R(212, 230, bb, bb + 6, 30, 46, chrome);
-  // white Kerala (KL-31 Mavelikara) number plates on the bumpers
-  const plateMat = M.ambPlate || (M.ambPlate = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f7f7f2'; x.fillRect(0, 0, 256, 64); x.strokeStyle = '#111'; x.lineWidth = 4; x.strokeRect(3, 3, 250, 58); x.fillStyle = '#111'; x.font = 'bold 40px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('KL 31 A 1957', 128, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: .5 }); })());
-  for (const [a, y, d] of [[-237.6, 41, -1], [237.6, 55, 1]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(54, 13.5), plateMat); if (z) { p.position.set(cx, y, cz + a); p.rotation.y = d < 0 ? Math.PI : 0; } else { p.position.set(cx + a, y, cz); p.rotation.y = d < 0 ? -Math.PI / 2 : Math.PI / 2; } G.add(p); }
-  R(229, 236, -28, 28, 48, 62, M.black);
-  for (const b of [-72, 72]) R(214, 219, b - 6, b + 6, 66, 88, M.carRed);
-  // side chrome strip, chrome window sill line, door handles, black door mirrors, wipers
-  for (const b of [-84.5, 84.5]) { R(-200, 205, b - .8, b + .8, 84, 87, chrome); for (const a of [-10, 95]) R(a, a + 14, b - 1.5, b + 1.5, 92, 95, chrome); }
-  for (const b of [-68, 68]) R(-46, 128, b - 1, b + 1, 101.5, 103.5, chrome);
-  for (const b of [-1, 1]) { R(-44, -38, b * 70, b * 78, 106, 108, M.black); R(-46, -34, b > 0 ? 78 : -92, b > 0 ? 92 : -78, 106, 117, body); }
-  R(-47, -44, -52, -6, 105, 106.5, M.black); R(-47, -44, 6, 52, 105, 106.5, M.black);
-  // wheels: black tyres with silver multi-spoke alloys
-  for (const a of [-140, 130]) for (const b of [-70, 70]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(32, 32, 22, 24), M.tyre);
-    if (z) { w.rotation.z = Math.PI / 2; w.position.set(cx + b, 32, cz + a); } else { w.rotation.x = Math.PI / 2; w.position.set(cx + a, 32, cz + b); }
-    w.castShadow = true; G.add(w);
-    const hub = new THREE.Group(), out = Math.sign(b);
-    hub.add(new THREE.Mesh(new THREE.TorusGeometry(19.5, 2.6, 8, 28), M.alloy));
-    hub.add(new THREE.Mesh(new THREE.CircleGeometry(19, 28), M.carTrim));
-    for (let i = 0; i < 8; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(18, 3.6, 2.4), M.alloy); sp.rotation.z = i / 8 * Math.PI * 2; sp.position.set(Math.cos(sp.rotation.z) * 9, Math.sin(sp.rotation.z) * 9, .8); hub.add(sp); }
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 3, 16), M.alloy); cap.rotation.x = Math.PI / 2; cap.position.z = 1.5; hub.add(cap);
-    if (z) { hub.rotation.y = out > 0 ? Math.PI / 2 : -Math.PI / 2; hub.position.set(cx + b + out * 11.5, 32, cz + a); }
-    else { hub.rotation.y = out > 0 ? 0 : Math.PI; hub.position.set(cx + a, 32, cz + b + out * 11.5); }
-    G.add(hub);
-  }
-  if (z) addCol(cx - 88, cx + 88, cz - 234, cz + 234, 0, 160, 'car'); else addCol(cx - 234, cx + 234, cz - 88, cz + 88, 0, 160, 'car');
-}
-/* REV H: shared kit for profile-modelled cars (a = along the car, nose at -a; b = across; axis 'z' = length along z) */
-function carKit(cx, cz, axis) {
-  const z = axis === 'z';
-  const extr = (shape, depth, m, bevel = 6) => {
-    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 14 });
-    g.translate(0, 0, -depth / 2); if (z) g.rotateY(-Math.PI / 2); g.computeVertexNormals();
-    const mm = new THREE.Mesh(g, m); mm.position.set(cx, 0, cz); mm.castShadow = true; mm.receiveShadow = true; G.add(mm); return mm;
-  };
-  const R = (a0, a1, b0, b1, y0, y1, m) => z ? box(cx + b0, cx + b1, cz + a0, cz + a1, y0, y1, m) : box(cx + a0, cx + a1, cz + b0, cz + b1, y0, y1, m);
-  const S = (a, b, y, r, m, f = 1) => z ? sphere(cx + b, y, cz + a, r, m, 1, 1, f) : sphere(cx + a, y, cz + b, r, m, f, 1, 1);
-  const wheel = (a, b, r, w, rim, rimR, spokes = 0) => {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24), M.tyre), h = new THREE.Mesh(new THREE.CylinderGeometry(rimR, rimR, 3, 24), rim);
-    const ob = b + Math.sign(b) * (w / 2 + .5);
-    if (z) { t.rotation.z = h.rotation.z = Math.PI / 2; t.position.set(cx + b, r, cz + a); h.position.set(cx + ob, r, cz + a); }
-    else { t.rotation.x = h.rotation.x = Math.PI / 2; t.position.set(cx + a, r, cz + b); h.position.set(cx + a, r, cz + ob); }
-    t.castShadow = true; G.add(t); G.add(h);
-    for (let i = 0; i < spokes; i++) { const an = i / spokes * Math.PI * 2, ya = r + Math.sin(an) * rimR * .55, aa = a + Math.cos(an) * rimR * .55; R(aa - 2, aa + 2, ob - 1, ob + 1, ya - 2, ya + 2, M.tyre); }
-  };
-  const col = (L, W, H) => { if (z) addCol(cx - W, cx + W, cz - L, cz + L, 0, H, 'car'); else addCol(cx - L, cx + L, cz - W, cz + W, 0, H, 'car'); };
-  return { extr, R, S, wheel, col };
-}
-const carMats = () => M.carChrome || Object.assign(M, {
-  carChrome: mat({ color: 0xe4e7ea, roughness: .18, metalness: .55, emissive: 0x2a2a2a }),
-  carTrim: mat({ color: 0x1c1c1e, roughness: .6 }),
-  carRed: mat({ color: 0xc01818, emissive: 0x600000, roughness: .3 }),
-  carLed: mat({ color: 0xffffff, emissive: 0xeaf2ff, emissiveIntensity: 1.2 }),
-  alloy: mat({ color: 0xb9bdc2, roughness: .25, metalness: .7, emissive: 0x1a1a1a }),
-});
-// Tata Punch style micro-SUV: tall, short, upright, black wheel-arch cladding, dual-tone black roof, split lamps
-function punch(cx, cz, axis, color) {
-  carMats(); const K = carKit(cx, cz, axis), body = mat({ color, roughness: .25, metalness: .3 });
-  const s = new THREE.Shape();
-  s.moveTo(-182, 40); s.lineTo(-165, 40); s.absarc(-125, 37, 41, Math.PI, 0, true); s.lineTo(82, 40); s.absarc(123, 37, 41, Math.PI, 0, true); s.lineTo(182, 40);
-  s.quadraticCurveTo(191, 44, 191, 64); s.lineTo(190, 100); s.quadraticCurveTo(189, 110, 180, 111);
-  s.lineTo(-58, 109); s.quadraticCurveTo(-150, 108, -182, 102); s.quadraticCurveTo(-192, 98, -192, 82); s.lineTo(-191, 52); s.quadraticCurveTo(-190, 41, -182, 40);
-  K.extr(s, 160, body, 7);
-  const c = new THREE.Shape();
-  c.moveTo(-56, 108); c.quadraticCurveTo(-34, 132, -14, 150); c.lineTo(164, 152); c.quadraticCurveTo(180, 150, 184, 136); c.lineTo(186, 110); c.lineTo(-56, 108);
-  K.extr(c, 138, M.carGlass, 3);
-  const r = new THREE.Shape(); r.moveTo(-14, 149); r.quadraticCurveTo(-10, 156, 0, 157); r.lineTo(166, 158); r.quadraticCurveTo(183, 156, 185, 145); r.lineTo(185, 140); r.lineTo(-14, 149);
-  K.extr(r, 142, M.carTrim, 3);                                                                    // black floating roof
-  for (const b of [-1, 1]) K.R(166, 187, b > 0 ? 52 : -72, b > 0 ? 72 : -52, 110, 146, body);            // body-colour D-pillars frame the rear glass
-  for (const b of [-60, 60]) { K.R(-5, 160, b - 2, b + 2, 160, 164, M.carChrome); for (const a of [36, 120]) K.R(a, a + 4, b * 1.16 - 1, b * 1.16 + 1, 111, 150, M.carTrim); }   // roof rails, B/C pillars
-  for (const b of [-86, 86]) { K.R(-176, 178, b - 2, b + 2, 40, 54, M.carTrim); for (const a of [-125, 123]) K.R(a - 46, a + 46, b - 2.5, b + 2.5, 54, 62, M.carTrim); for (const a of [-20, 88]) K.R(a, a + 16, b - 2, b + 2, 96, 99, M.carTrim); }
-  // front: slim LED DRLs on top, black grille, lamps low in the bumper, silver skid plate
-  K.R(-198, -192, -44, 44, 60, 92, M.carTrim);
-  for (const b of [-1, 1]) { K.R(-196, -191, b > 0 ? 46 : -80, b > 0 ? 80 : -46, 96, 100, M.carLed); K.R(-197, -192, b > 0 ? 54 : -78, b > 0 ? 78 : -54, 64, 76, M.carLed); }
-  K.R(-200, -192, -86, 86, 40, 58, M.carTrim); K.R(-202, -198, -40, 40, 42, 50, M.carChrome); K.R(-203, -201, -24, 24, 60, 72, M.white);
-  // rear: tail lamps, bumper, plate, mirrors
-  for (const b of [-70, 70]) K.R(189, 194, b - 14, b + 14, 86, 100, M.carRed);
-  K.R(190, 198, -88, 88, 40, 60, M.carTrim); K.R(196, 199, -24, 24, 64, 76, M.white);
-  for (const b of [-88, 88]) K.R(-60, -44, b - 6, b + 6, 108, 120, M.carTrim);
-  for (const a of [-125, 123]) for (const b of [-72, 72]) K.wheel(a, b, 34, 22, M.alloy, 21, 5);
-  K.col(200, 90, 165);
-}
-// BMW-style saloon in blue: long low body, kidney grille, slim angled lamps, fastback-style roofline, alloys
-function bmw(cx, cz, axis, color) {
-  carMats(); const K = carKit(cx, cz, axis), body = mat({ color, roughness: .18, metalness: .55 });
-  const s = new THREE.Shape();
-  s.moveTo(-226, 30); s.lineTo(-188, 30); s.absarc(-150, 33, 38, Math.PI, 0, true); s.lineTo(97, 30); s.absarc(135, 33, 38, Math.PI, 0, true); s.lineTo(222, 30);
-  s.quadraticCurveTo(236, 34, 236, 58); s.quadraticCurveTo(236, 84, 222, 90); s.quadraticCurveTo(190, 96, 150, 96);
-  s.lineTo(-70, 94); s.quadraticCurveTo(-170, 90, -216, 80); s.quadraticCurveTo(-236, 74, -236, 56); s.quadraticCurveTo(-236, 32, -226, 30);
-  K.extr(s, 166, body, 8);
-  const c = new THREE.Shape();
-  c.moveTo(-74, 93); c.quadraticCurveTo(-40, 124, -6, 139); c.quadraticCurveTo(30, 145, 70, 142); c.quadraticCurveTo(118, 136, 156, 95); c.lineTo(-74, 93);
-  K.extr(c, 136, M.carGlass, 3);
-  const r = new THREE.Shape(); r.moveTo(-8, 137); r.quadraticCurveTo(30, 147, 70, 144); r.quadraticCurveTo(100, 141, 116, 130); r.lineTo(-8, 137);
-  K.extr(r, 140, body, 3);
-  for (const b of [-72, 72]) { K.R(38, 43, b - 1, b + 1, 96, 138, M.carTrim); }
-  for (const b of [-91, 91]) { K.R(-200, 220, b - 1, b + 1, 38, 46, M.carTrim); K.R(-90, 140, b - .8, b + .8, 92, 94, M.carChrome); for (const a of [-30, 70]) K.R(a, a + 16, b - 1.5, b + 1.5, 84, 87, M.carChrome); }
-  // kidney grille (two rounded tall-ish openings with chrome surround), slim LED headlamps, lower intakes
-  for (const b of [-18, 18]) { K.R(-239, -232, b - 13, b + 13, 50, 70, M.carChrome); K.R(-240.5, -238, b - 10, b + 10, 53, 67, M.carTrim); }
-  for (const b of [-1, 1]) { K.R(-231, -221, b > 0 ? 36 : -80, b > 0 ? 80 : -36, 70, 77, M.carLed); K.R(-235, -229, b > 0 ? 40 : -76, b > 0 ? 76 : -40, 64, 70, M.carTrim); }
-  K.R(-239, -233, -70, 70, 36, 48, M.carTrim); K.R(-241, -239, -26, 26, 38, 49, M.white);
-  // rear: slim L-shaped tail lamps, diffuser, twin exhausts, plate
-  for (const b of [-1, 1]) { K.R(229, 237, b > 0 ? 44 : -84, b > 0 ? 84 : -44, 74, 82, M.carRed); K.R(232, 239, b > 0 ? 76 : -84, b > 0 ? 84 : -76, 60, 82, M.carRed); }
-  K.R(236, 242, -80, 80, 30, 44, M.carTrim); K.R(238, 240, -24, 24, 52, 64, M.white);
-  for (const b of [-50, 50]) { const x = b; if (axis === 'z') cyl(cx + x, cz + 241, 34, 42, 5, M.carChrome); else cyl(cx + 241, cz + x, 34, 42, 5, M.carChrome); }
-  for (const b of [-92, 92]) K.R(-78, -62, b - 6, b + 6, 94, 104, body);
-  for (const a of [-150, 135]) for (const b of [-76, 76]) K.wheel(a, b, 33, 24, M.alloy, 24, 10);
-  K.col(246, 94, 145);
-}
 function wc(x, z, face, y = 0) { // face = direction user faces when seated
   cyl(x, z, y, y + 40, 19, M.porcelain, { col: 'furn' });
   const t = { s: [x - 22, x + 22, z - 34, z - 16], n: [x - 22, x + 22, z + 16, z + 34], e: [x - 34, x - 16, z - 22, z + 22], w: [x + 16, x + 34, z - 22, z + 22] }[face];
@@ -823,7 +660,6 @@ function ceilLight(x, z, y) {
   const l = new THREE.PointLight(0xffe6c4, 4, 11, 2); l.position.set(x / 100, (y - 25) / 100, z / 100); scene.add(l); roomLights.push(l);
 }
 
-await tick("Building site, road and neighbourhood…");
 /* =========================================================
    SITE & LANDSCAPE
    ========================================================= */
@@ -1045,7 +881,6 @@ box(260, 420, 530, 575, 0, 45, M.lightWood, { col: 'furn' });
 box(10, 60, 1080, 1320, 0, 45, M.granite, { col: 'furn' }); box(15, 55, 1085, 1315, 45, 48, M.grass, { cast: false });
 for (let z = 1110; z < 1310; z += 50) sphere(35, 70, z, 25, M.leaf2);
 
-await tick("Building ground floor and interiors…");
 /* =========================================================
    GROUND FLOOR
    ========================================================= */
@@ -1057,17 +892,10 @@ floorSlab(23, 383, 83, 473, 0, 2.5, M.marbleWarm, 0, '#e6dccb');
 floorSlab(1054, 1414, 83, 473, 0, 2.5, M.marbleWarm, 0, '#e6dccb');
 floorSlab(406, 646, 83, 377, 0, 2.5, M.bathTile, 0, '#c9d3d6');
 floorSlab(892, 1031, 83, 377, 0, 2.5, M.bathTile, 0, '#c9d3d6');
-// REV J: PAGE 02 ground-floor slabs (bedroom wing slabs above are unchanged)
-floorSlab(0, 657, 496, 856, 0, 2, M.stone, 0, '#6d6a64');          // courtyard 02
-floorSlab(669, 869, 496, 856, 0, 2, M.tile, 0, '#e6dfd2');         // foyer
-floorSlab(881, 1054, 496, 856, 0, 4, M.deck, 0, '#b8622a');        // deck
-floorSlab(1054, 1547, 496, 856, 0, 2, M.stone, 0, '#6d6a64');      // courtyard 03
-floorSlab(-40, 464, 856, 1400, 0, 2, M.stone, 0, '#5e6a52');       // courtyard 01
-floorSlab(453, 1437, 879, 1329, 0, 2, M.marble, 0, '#efece6');     // REV K: full-width living + dining
-floorSlab(551, 761, 1352, 1482, 0, 2, M.bathTile, 0, '#c9d3d6');   // powder
-floorSlab(761, 971, 1352, 1495, 0, 2, M.tile, 0, '#e6dfd2');       // passage
-floorSlab(528, 971, 1495, 1795, 0, 3, M.concrete, 0, '#8f8b84');   // covered parking
-floorSlab(994, 1294, 1352, 1772, 0, 2, M.tile, 0, '#e6dfd2');      // working kitchen
+floorSlab(549, 887, 473, 856, 0, 2, M.tile, 0, '#e6dfd2');
+floorSlab(887, 1055, 473, 856, 0, 4, M.deck, 0, '#b8622a');
+floorSlab(453, 1437, 856, 1352, 0, 2, M.marble, 0, '#efece6');
+floorSlab(948, 1317, 1352, 1795, 0, 2, M.tile, 0, '#e6dfd2');
 floorSlab(526, 948, 1352, 1880, 0, 3, M.concrete, 0, '#8f8b84');
 
 // ---- bedroom wing walls (used for both floors) ----
@@ -1109,55 +937,57 @@ surfaces.push({ x0: 669, x1: 769, z0: 127, z1: 397, h: (x, z) => (11 + Math.min(
 addCol(669, 765, 127, 397, 0, 150, 'furn');  // block walking under upper flight
 // handrails
 
-// ---- REV J: PAGE 02 foyer, deck, courtyards, living, kitchen/dining, powder, parking, working kitchen ----
-// Foyer (x 669-869, under the stair) — glass sides, open south into the living volume. Roof +360.
-wall(645, 669, 496, 856, 0, 360, [{ a: 520, b: 640, t: 'win', s: 0, h: 300, tr: 360 }, { a: 640, b: 760, t: 'door', h: 260, dir: 1, main: true }, { a: 760, b: 840, t: 'win', s: 0, h: 300, tr: 360 }]);
-wall(869, 893, 496, 856, 0, 360, [{ a: 530, b: 820, t: 'slide', h: 300, tr: 360, n: 2, open: 1 }]);
-box(680, 820, 520, 620, 0, 42, M.lightWood, { col: 'furn' }); box(682, 818, 522, 618, 42, 50, M.cushion);
-box(674, 710, 508, 640, 0, 78, M.darkWood, { col: 'furn' });
-box(672, 675, 512, 630, 100, 190, M.mirror);
-plant(840, 820, 1);
+// ---- foyer & deck ----
+wall(549, 572, 496, 856, 0, 360, [{ a: 612, b: 646, t: 'win', s: 0, h: 260 }, { a: 650, b: 750, t: 'door', h: 260, dir: 1, main: true }, { a: 754, b: 788, t: 'win', s: 0, h: 260 }]);
+box(1032, 1055, 496, 519, 0, 360, M.stoneClad, { col: 'wall' });
+box(1032, 1055, 833, 856, 0, 360, M.stoneClad, { col: 'wall' });
+// REV D: deck front (facing courtyard 03) closed with a sliding glass door instead of the open side + jali
+wall(1032, 1055, 519, 833, 0, 360, [{ a: 519, b: 833, t: 'slide', h: 300, tr: 360, n: 3, open: 1 }]);
+// seating on the deck
+box(900, 950, 560, 800, 0, 42, M.lightWood, { col: 'furn' }); box(902, 948, 562, 798, 42, 50, M.cushion);
+plant(1000, 820, 1); plant(600, 530, 1.1);
+// console + mirror in foyer
+box(574, 614, 505, 600, 0, 80, M.darkWood, { col: 'furn' });
+box(572, 575, 510, 595, 110, 200, M.mirror);
 
-// Deck (x 881-1054) roof +360, open east to courtyard 03
-box(900, 980, 540, 780, 0, 42, M.lightWood, { col: 'furn' }); box(902, 978, 542, 778, 42, 50, M.cushion);
-plant(1020, 800, 1);
+// ---- living / kitchen / dining ----
+// REV D: north wall – glass to courtyard 02, open to foyer, SOLID behind the deck (dark wall line on plan),
+//        sliding glass door from the dining area to courtyard 03 (replaces the window)
+wall(453, 1437, 856, 879, 0, 460, [{ a: 470, b: 560, t: 'win', s: 0, h: 380 }, { a: 572, b: 887, t: 'open', h: 360 }, { a: 1080, b: 1400, t: 'slide', h: 300, tr: 380, n: 3, open: 1 }]);
+// REV B: living front (facing courtyard 01) is ONE large fixed glass window – no door
+wall(453, 476, 856, 1352, 0, 460, [{ a: 905, b: 1303, t: 'win', s: 30, h: 435 }]);
+// REV D: east wall is solid on the plan (no courtyard) – long windows removed, one normal 120 cm window
+wall(1414, 1437, 856, 1352, 0, 460, [{ a: 1172, b: 1292, t: 'win', s: 90, h: 210 }]);
+wall(453, 1437, 1329, 1352, 0, 460, [{ a: 560, b: 660, t: 'door', h: 240, dir: 1 }, { a: 990, b: 1090, t: 'door', h: 240, dir: 1 }]);
 
-// Living / kitchen-dining north edge (z 856-879). Open x 669-869 into the foyer.
-wall(233, 476, 856, 879, 0, 460);
-wall(476, 551, 856, 879, 0, 460, [{ a: 476, b: 551, t: 'win', s: 0, h: 400, tr: 460 }]);
-wall(551, 669, 856, 879, 0, 460);
-wall(869, 1054, 856, 879, 0, 460);
-wall(1054, 1414, 856, 879, 0, 460, [{ a: 1080, b: 1380, t: 'slide', h: 300, tr: 420, n: 3, open: 1 }]);
-// Living west wall — one fixed glass wall to courtyard 01
-wall(452, 476, 879, 1329, 0, 460, [{ a: 910, b: 1288, t: 'win', s: 30, h: 435 }]);
-// East wall — solid, one 120 cm window (z 1149-1269)
-wall(1414, 1437, 856, 1352, 0, 460, [{ a: 1149, b: 1269, t: 'win', s: 90, h: 210 }]);
-// South wall of the +460 volume: glass door to the yard, door to the passage, door to the working kitchen
-// REV K: south doors shifted clear of the carried-over TV unit (x 620-840) and sideboard (x 1120-1400)
-wall(383, 1414, 1329, 1352, 0, 460, [{ a: 476, b: 551, t: 'slide', h: 240, n: 1, open: 1 }, { a: 860, b: 960, t: 'door', h: 240, dir: 1 }, { a: 990, b: 1090, t: 'door', h: 240, dir: 1 }]);
-
-// REV K: full-width living room from PAGE 04 REV A — open to the dining, no centre console.
-// L-sofa faces the wall-hung TV on the south wall.
+// Living area
+// REV D: TV partition removed – living & dining fully open. Wall-hung TV unit on the living south wall
+//        (slatted feature wall) facing the foyer; beige L-sofa now faces the TV, back to the foyer opening.
 box(565, 1005, 975, 1288, 2, 3.5, M.rugBeige, { cast: false });
 sofa(600, 935, 1000, 1092, 's', M.sofaBeige);
 sofa(600, 692, 1092, 1215, 'e', M.sofaBeige);
-box(605, 688, 1150, 1210, 48, 54, M.linen);
+box(605, 688, 1150, 1210, 48, 54, M.linen);                                   // knit throw
 armchair(962, 1175, 'w', M.sofaBeige);
 cyl(800, 1168, 0, 36, 30, M.darkTable); cyl(800, 1168, 36, 42, 50, M.darkTable, { col: 'furn' });
 box(770, 820, 1150, 1185, 42, 44, M.oak); cyl(790, 1166, 44, 52, 4, M.glass); cyl(790, 1166, 44, 49, 2.5, M.led);
 plant(815, 1176, .35, 42); box(760, 790, 1186, 1204, 42, 46, M.book[0]);
-plant(500, 905, 1.1); plant(500, 1290, 1.1);
+plant(500, 905, 1.1); plant(500, 1290, 1.1);   // REV E: nudged clear of the living south door
 cyl(540, 935, 0, 3, 16, M.brass); cyl(540, 935, 3, 150, 1.3, M.brass); cyl(540, 935, 150, 182, 20, M.shade, { rTop: 14 });
-box(620, 840, 1290, 1326, 38, 72, M.oak, { col: 'furn' }); addCol(620, 840, 1290, 1326, 0, 72, 'furn');
-box(622, 838, 1292, 1326, 36, 38, M.led, { cast: false });
-for (const x of [670, 730, 790]) box(x - .6, x + .6, 1289, 1290, 42, 68, M.black);
-box(690, 770, 1300, 1312, 72, 80, M.black);
-box(660, 800, 1322, 1326, 116, 204, M.black);
-box(665, 795, 1318, 1322, 120, 200, M.tv);
-box(664, 796, 1317, 1318, 119, 120, M.led, { cast: false });
-for (let x = 600; x < 860; x += 13) box(x, x + 8, 1326, 1329, 0, 340, M.darkWood, { cast: false });
 
-// REV K: PAGE 04 REV A 12-seat dining set — oak top, black legs, beige chairs, linear pendant
+// wall-hung TV unit (image 8 style) on the slatted south wall
+box(700, 930, 1290, 1326, 38, 72, M.oak, { col: 'furn' }); addCol(700, 930, 1290, 1326, 0, 72, 'furn');
+box(702, 928, 1292, 1326, 36, 38, M.led, { cast: false });                    // under-glow
+for (const x of [757.5, 815, 872.5]) box(x - .6, x + .6, 1289, 1290, 42, 68, M.black);
+box(770, 860, 1300, 1312, 72, 80, M.black);                                    // soundbar
+box(740, 890, 1322, 1326, 116, 204, M.black);                                  // wall bracket / backing
+box(745, 885, 1318, 1322, 120, 200, M.tv);                                     // 65" TV facing north (foyer)
+box(744, 886, 1317, 1318, 119, 120, M.led, { cast: false });                   // ambient back-glow edge
+cyl(722, 1310, 72, 100, 8, M.cream); plant(910, 1310, .4, 72);
+box(700, 790, 1306, 1326, 232, 236, M.oak); box(702, 788, 1308, 1326, 230, 232, M.led, { cast: false });
+box(840, 930, 1306, 1326, 252, 256, M.oak); box(842, 928, 1308, 1326, 250, 252, M.led, { cast: false });
+box(712, 740, 1310, 1322, 236, 262, M.book[1]); cyl(765, 1316, 236, 262, 7, M.cream); plant(900, 1316, .35, 256);
+
+// Dining (image 9) – REV A 12-seat table: oak top, black legs, beige upholstered chairs, linear pendant
 box(1022, 1405, 930, 1190, 2, 3.5, M.rugBeige, { cast: false });
 box(1055, 1375, 1015, 1105, 72, 77, M.oak, { col: 'furn' }); addCol(1055, 1375, 1015, 1105, 0, 77, 'furn');
 for (const x of [1072, 1358]) { for (const z of [1024, 1096]) box(x - 3, x + 3, z - 3, z + 3, 0, 72, M.black); box(x - 3, x + 3, 1024, 1096, 66, 72, M.black); }
@@ -1167,55 +997,59 @@ box(1095, 1335, 1058, 1062, 262, 266, M.black);
 for (const x of [1100, 1330]) cyl(x, 1060, 266, 700, .5, M.black, { cast: false });
 for (let i = 0; i < 5; i++) { const x = 1100 + i * 57.5; cyl(x, 1060, 205, 262, .5, M.black, { cast: false }); cyl(x, 1060, 180, 205, 7, M.black); cyl(x, 1060, 179, 180, 6, M.led, { cast: false }); }
 roomLight(1215, 1060, 170, 1.2);
-box(1120, 1400, 1285, 1326, 12, 85, M.oak, { col: 'furn' }); box(1118, 1402, 1283, 1326, 85, 89, M.cream);
+// sideboard / buffet along the south wall + leaf art (image 8)
+box(1120, 1400, 1285, 1329, 12, 85, M.oak, { col: 'furn' }); box(1118, 1402, 1283, 1329, 85, 89, M.cream);
+box(1124, 1396, 1287, 1325, 0, 12, M.black, { cast: false });
+for (const x of [1180, 1260, 1340]) box(x - 1, x + 1, 1283, 1285, 15, 80, M.darkWood);
+cyl(1160, 1305, 89, 125, 12, M.cream); plant(1370, 1305, .5, 89);
 box(1410, 1414, 1013, 1107, 123, 247, M.oak); box(1408, 1410, 1020, 1100, 130, 240, M.leafArt);
-plant(1385, 920, 1.2); plant(1380, 1248, 1.1);
+box(1200, 1320, 1327, 1329, 120, 250, M.oak); box(1205, 1315, 1325, 1327, 125, 245, M.leafArt);
+plant(1385, 920, 1.2); plant(1385, 1240, 1.1);   // REV E: plant in front of the dining south door removed
 
-// Powder room south of the living, west of the passage
-wall(551, 574, 1352, 1482, 0, 300);
-wall(738, 761, 1352, 1482, 0, 300, [{ a: 1372, b: 1452, t: 'door', dir: 1 }]);
-wall(551, 761, 1459, 1482, 0, 300);
-box(590, 640, 1360, 1420, 0, 42, M.porcelain, { col: 'furn' });
-box(680, 740, 1364, 1410, 45, 100, M.oak, { col: 'furn' });
-box(678, 742, 1362, 1412, 100, 104, M.quartz);
-
-// Covered parking (roof +300), open to the south drive. Passage door in the north wall.
-wall(528, 551, 1442, 1795, 0, 300);
-wall(948, 971, 1495, 1795, 0, 300, [{ a: 1520, b: 1620, t: 'door', dir: -1 }]);
-wall(551, 948, 1495, 1518, 0, 300, [{ a: 800, b: 900, t: 'door', h: 240, dir: -1 }]);
-bmw(760, 1640, 'z', 0x1f4fa8);
-// REV H cars stay in the open yard west of the bay — the covered bay holds the one car on the plan
-ambassador(140, 1980, 'z', 0x111114); punch(360, 1980, 'z', 0xf2f2ef);
-
-// REV L: kitchen pantry — the 138 x 150 room on the plan, northeast of the working kitchen. Door faces west into the kitchen.
-floorSlab(1234, 1384, 1352, 1490, 0, 2, M.tile, 0, '#e4dcc8');
-wall(1211, 1234, 1352, 1490, 0, 300, [{ a: 1372, b: 1452, t: 'door', h: 240, dir: -1 }]);
-wall(1384, 1407, 1352, 1490, 0, 300);
-wall(1234, 1407, 1467, 1490, 0, 300);
-// shelves on the east and south walls, clear of the door
-for (const h of [48, 110, 172]) {
-  box(1310, 1380, 1362, 1460, h, h + 4, M.oak);
-  box(1248, 1360, 1448, 1464, h, h + 4, M.oak);
-}
-box(1324, 1368, 1368, 1390, 52, 68, M.cream); box(1330, 1355, 1400, 1424, 52, 70, M.amber);
-box(1260, 1290, 1452, 1460, 52, 66, M.linen); box(1300, 1330, 1452, 1460, 114, 128, M.cream);
-downlight(1310, 1410, 290);
-
-// Working kitchen (x 994-1294, roof +300)
-wall(971, 994, 1352, 1795, 0, 300, [{ a: 1372, b: 1452, t: 'door', dir: -1 }]);
-wall(1294, 1317, 1490, 1795, 0, 300, [{ a: 1560, b: 1700, t: 'win', s: 100, h: 210 }]);
-wall(994, 1294, 1772, 1795, 0, 300, [{ a: 1060, b: 1240, t: 'win', s: 100, h: 210 }]);
+// ---- working kitchen ----
+wall(948, 971, 1352, 1795, 0, 300, [{ a: 1600, b: 1690, t: 'door', dir: -1 }]);
+wall(1294, 1317, 1352, 1795, 0, 300, [{ a: 1450, b: 1650, t: 'win', s: 100, h: 210 }]);
+wall(948, 1317, 1772, 1795, 0, 300, [{ a: 1040, b: 1220, t: 'win', s: 100, h: 210 }]);
+// Working kitchen (image 10): olive-green U-kitchen, white quartz tops, tall cream uppers, lit open shelves, vertical-tile splash
 {
-  const kb = (x0, x1, z0, z1) => { box(x0, x1, z0, z1, 10, 88, M.olive, { col: 'furn' }); box(x0 + 2, x1 - 2, z0 + 2, z1 - 2, 0, 10, M.black, { cast: false }); };
-  kb(1010, 1278, 1710, 1768); kb(1234, 1290, 1520, 1710);
-  box(1008, 1280, 1706, 1770, 88, 92, M.quartz); box(1230, 1292, 1518, 1710, 88, 92, M.quartz);
-  box(1088, 1160, 1720, 1760, 89, 92.5, M.metal);
-  box(1248, 1286, 1560, 1620, 92, 93, M.black);
-  box(1010, 1060, 1736, 1768, 150, 290, M.creamMatte);
-  box(1238, 1290, 1736, 1768, 150, 290, M.creamMatte);
-  plant(1040, 1540, .35, 92);
-  for (const x of [1100, 1180]) { cyl(x, 1600, 220, 300, .4, M.black, { cast: false }); sphere(x, 208, 1600, 11, M.glass); }
+  const kb = (x0, x1, z0, z1) => { box(x0, x1, z0, z1, 10, 88, M.olive, { col: 'furn' }); box(x0 + 3, x1 - 3, z0 + 3, z1 - 3, 0, 10, M.black, { cast: false }); };
+  kb(971, 1294, 1712, 1772); kb(1234, 1294, 1420, 1712); kb(971, 1031, 1430, 1595);
+  box(969, 1294, 1708, 1772, 88, 92, M.quartz); box(1230, 1294, 1420, 1708, 88, 92, M.quartz); box(971, 1035, 1430, 1595, 88, 92, M.quartz);
+  // handle grooves + door gaps
+  box(975, 1234, 1710, 1712, 74, 76, M.black); for (let x = 1026; x < 1234; x += 52) box(x, x + 1, 1710, 1712, 10, 88, M.black);
+  box(1232, 1234, 1424, 1708, 74, 76, M.black); for (let z = 1475; z < 1708; z += 52) box(1232, 1234, z, z + 1, 10, 88, M.black);
+  box(1031, 1033, 1434, 1591, 74, 76, M.black); box(1031, 1033, 1512, 1513, 10, 88, M.black);
+  // vertical-tile splashback
+  box(971, 1040, 1770, 1772, 92, 300, M.vtile, { cast: false }); box(1220, 1294, 1770, 1772, 92, 300, M.vtile, { cast: false });
+  box(1040, 1220, 1770, 1772, 92, 100, M.vtile, { cast: false }); box(1040, 1220, 1770, 1772, 210, 300, M.vtile, { cast: false });
+  box(1292, 1294, 1420, 1450, 92, 300, M.vtile, { cast: false }); box(1292, 1294, 1650, 1712, 92, 300, M.vtile, { cast: false });
+  box(1292, 1294, 1450, 1650, 92, 100, M.vtile, { cast: false }); box(971, 973, 1430, 1595, 92, 150, M.vtile, { cast: false });
+  // uppers: tall cream to ceiling, green wall cabinets, lit oak open shelves flanking the window
+  box(971, 1005, 1737, 1772, 150, 300, M.creamMatte); box(1255, 1294, 1737, 1772, 150, 300, M.creamMatte);
+  for (const [a, b] of [[1005, 1040], [1220, 1255]]) { box(a, b, 1740, 1772, 150, 152, M.oak); box(a, b, 1740, 1772, 228, 230, M.oak); box(a, b, 1740, 1772, 189, 191, M.oak); box(a, a + 2, 1740, 1772, 150, 230, M.oak); box(b - 2, b, 1740, 1772, 150, 230, M.oak); box(a + 3, b - 3, 1742, 1770, 186, 188, M.led); box(a + 3, b - 3, 1742, 1770, 225, 227, M.led); cyl((a + b) / 2, 1756, 152, 172, 5, M.glass); cyl((a + b) / 2 + 8, 1756, 191, 206, 4, M.amber); }
+  box(971, 1006, 1430, 1595, 150, 225, M.olive); box(971, 1006, 1430, 1595, 225, 300, M.creamMatte);
+  box(1259, 1294, 1420, 1450, 150, 300, M.creamMatte);
+  box(1262, 1294, 1650, 1712, 150, 152, M.oak); box(1262, 1294, 1650, 1712, 200, 202, M.oak); box(1262, 1294, 1650, 1712, 250, 252, M.oak); box(1264, 1292, 1652, 1710, 197, 199, M.led); box(1264, 1292, 1652, 1710, 247, 249, M.led);
+  box(973, 1005, 1739, 1772, 148, 150, M.led); box(1257, 1292, 1739, 1772, 148, 150, M.led); box(973, 1004, 1432, 1593, 148, 150, M.led);
+  // tall pantry / fridge unit
+  box(1234, 1294, 1355, 1420, 0, 300, M.creamMatte, { col: 'furn' }); box(1232, 1234, 1390, 1392, 90, 200, M.black);
+  // sink + black tap under the window, hob on the east run
+  box(1095, 1165, 1722, 1762, 89, 92.5, M.metal); cyl(1130, 1766, 92, 125, 1.5, M.black); box(1128, 1132, 1748, 1766, 122, 125, M.black);
+  box(1245, 1290, 1520, 1590, 92, 93, M.black);
+  // fruit, plants
+  for (let i = 0; i < 5; i++) sphere(1000 + (i % 3) * 8, 97, 1745 + Math.floor(i / 3) * 8, 4.5, mat({ color: 0xe8892a, roughness: .6 }));
+  plant(1200, 1748, .35, 92); plant(1010, 1460, .35, 92);
+  // glass globe pendants
+  for (const x of [1090, 1160]) { cyl(x, 1560, 222, 300, .4, M.black, { cast: false }); sphere(x, 210, 1560, 12, M.glass); sphere(x, 210, 1560, 4, M.led); }
+  for (const [x, z] of [[1060, 1480], [1180, 1480], [1060, 1660], [1180, 1660]]) downlight(x, z, 300);
 }
+
+// ---- car porch ----
+wall(526, 549, 1352, 1772, 0, 300);
+box(526, 560, 1846, 1880, 0, 300, M.stoneClad, { col: 'wall' }); box(914, 948, 1846, 1880, 0, 300, M.stoneClad, { col: 'wall' });
+car(748, 1640, 'z', 0x8b1e1e);
+car(120, 1630, 'z', 0xeeeeee); car(340, 1630, 'z', 0x50565e);
+car(1140, 2080, 'x', 0xdddddd); car(1140, 2300, 'x', 0x2a3b55);
 
 // ---- GF bedrooms & baths ----
 function bedroom(mirror, y, duvet) {
@@ -1340,17 +1174,18 @@ bath1(0); bath2(0);
 // corridor console & plant
 // REV E: corridor plants removed – they stood in front of the bedroom doors
 
-// ---- REV J: roofs at the PAGE 02 levels. First-floor bedroom wing roof is unchanged. ----
+// ---- roofs (single storey parts) ----
 G = groups.roof;
-// foyer + deck canopy at +360
-box(645, 1054, 496, 856, 360, 378, M.ceil);
-box(630, 1068, 484, 868, 378, 396, M.white);
-// REV K: steep living gable carried back from PAGE 04 REV A (eave still +460)
+// foyer / deck: flat white canopy with deep fascia (centre of the reference elevation)
+box(549, 1055, 496, 856, 360, 382, M.ceil);
+box(530, 1060, 490, 862, 382, 400, M.white);
+box(530, 549, 490, 862, 340, 382, M.white);
+// living: steep gable with three long pointed / sloped-top windows (reference image 2)
 const LT = Math.tan(50 * Math.PI / 180), roofY = z => 460 + (248 - Math.abs(z - 1104)) * LT;
 const GH = [
-  [[1056, 495], [1152, 495], [1152, 650], [1104, 708], [1056, 650]],
-  [[972, 495], [1040, 495], [1040, roofY(1040) - 45], [972, roofY(972) - 45]],
-  [[1168, 495], [1236, 495], [1236, roofY(1236) - 45], [1168, roofY(1168) - 45]],
+  [[1056, 495], [1152, 495], [1152, 650], [1104, 708], [1056, 650]],                        // centre pentagon
+  [[972, 495], [1040, 495], [1040, roofY(1040) - 45], [972, roofY(972) - 45]],              // left, sloped top
+  [[1168, 495], [1236, 495], [1236, roofY(1236) - 45], [1168, roofY(1168) - 45]],           // right, sloped top
 ];
 const LR = pitchedRoof({ x0: 453, x1: 1437, z0: 856, z1: 1352, eave: 460, pitch: 50, ohN: 40, ohS: 50, ohW: 80, ohE: 50,
   gW: { m: M.wall, th: 20, holes: GH }, gE: { m: M.wall } });
@@ -1364,19 +1199,21 @@ const LR = pitchedRoof({ x0: 453, x1: 1437, z0: 856, z1: 1352, eave: 460, pitch:
   F([1104, 495], [1104, 708]); F([1056, 575], [1152, 575]); F([1056, 650], [1152, 650]);
   F([1006, 495], [1006, roofY(1006) - 45]); F([972, 575], [1040, 575]);
   F([1202, 495], [1202, roofY(1202) - 45]); F([1168, 575], [1236, 575]);
+  // warm downlights in the gable soffit (image 2)
   for (let k = 1; k <= 4; k++) for (const sgn of [-1, 1]) { const z = 1104 + sgn * k * 62, y = roofY(z) - 7; box(400, 412, z - 5, z + 5, y - 2, y, M.lamp, { cast: false }); }
 }
 for (const xp of [720, 980, 1240]) truss(xp, 879, 1329, 460, 225 * LR.t, 14);
-// parking + working kitchen stay at the PAGE 02 +300 roof
-box(528, 1317, 1352, 1795, 300, 316, M.ceil);
-box(1317, 1422, 1352, 1505, 300, 316, M.ceil);   // REV L: pantry roof
-box(512, 1332, 1340, 1820, 316, 332, M.white);
-box(1317, 1436, 1340, 1518, 316, 332, M.white);
-// REV K: courtyard-02 sit-out gable
+// car porch + working kitchen: one gable facing the front
+box(948, 1317, 1352, 1795, 300, 315, M.ceil);
+box(526, 948, 1352, 1880, 300, 315, M.ceil);
+pitchedRoof({ x0: 526, x1: 1317, z0: 1352, z1: 1880, eave: 315, pitch: 34, ohN: 0, ohS: 50, ohW: 70, ohE: 50,
+  gW: { m: M.wall, truss: true }, gE: { m: M.wall } });
+// entrance sit-out gable in courtyard 02
 pitchedRoof({ x0: 380, x1: 560, z0: 610, z1: 790, eave: 270, pitch: 38, ohN: 30, ohS: 30, ohW: 45, ohE: 0,
   gW: { m: M.wall, truss: true, s: 12 } });
 G = groups.base;
-// sit-out platform, pillars and chairs — clear of the foyer door (x 645, z 640-760)
+
+// ---- entrance sit-out (front of courtyard 02) ----
 box(370, 549, 595, 805, 0, 15, M.granite, { cast: false });
 box(340, 370, 630, 770, 0, 8, M.granite, { cast: false });
 surfaces.push({ x0: 370, x1: 549, z0: 595, z1: 805, h: () => 15 });
@@ -1385,18 +1222,24 @@ mapFloors.push({ x0: 370, x1: 549, z0: 595, z1: 805, lvl: 0, c: '#4a4644' });
 box(380, 415, 610, 645, 15, 270, M.stoneClad, { col: 'wall' });
 box(380, 415, 755, 790, 15, 270, M.stoneClad, { col: 'wall' });
 sconce(380, 627, 190, 'w'); sconce(380, 772, 190, 'w');
-chair(462, 628, 's', M.lightWood, 15); chair(508, 628, 's', M.lightWood, 15);
-planter(330, 370, 790, 850);
-// stone piers framing the living gable
-box(423, 453, 846, 905, 0, 470, M.stoneClad, { col: 'wall' });
-box(423, 453, 1303, 1362, 0, 470, M.stoneClad, { col: 'wall' });
-sconce(423, 875, 210, 'w', true); sconce(423, 1332, 210, 'w');
-// bedroom-wing front piers (first floor still sits on this wing)
+sconce(549, 630, 200, 'w', true);
+planter(330, 370, 790, 850); plant(400, 820, .9);
+// stone cladding beside the main door
+box(533, 549, 496, 606, 0, 360, M.stoneClad, { col: 'wall' });
+box(533, 549, 794, 856, 0, 360, M.stoneClad, { col: 'wall' });
+// stone pillars framing the two-storey front gable
 box(-30, 0, 45, 110, 0, 770, M.stoneClad, { col: 'wall' });
 box(-30, 0, 446, 511, 0, 770, M.stoneClad, { col: 'wall' });
 sconce(-30, 78, 200, 'w', true); sconce(-30, 478, 200, 'w');
+// stone pillars at the living gable corners
+box(423, 453, 846, 905, 0, 470, M.stoneClad, { col: 'wall' });
+box(423, 453, 1303, 1362, 0, 470, M.stoneClad, { col: 'wall' });
+sconce(423, 875, 210, 'w', true); sconce(423, 1332, 210, 'w');
+sconce(526, 1863, 210, 'w'); sconce(948, 1863, 210, 'e');
+// planters along the front glazing
+planter(380, 425, 915, 1050); planter(380, 425, 1190, 1295);
+planter(-95, -45, 130, 300); planter(-95, -45, 330, 430);
 
-await tick("Building first floor…");
 /* =========================================================
    FIRST FLOOR
    ========================================================= */
@@ -1450,19 +1293,27 @@ function chandelier(x, z, yTop, yLow) {
   }
   const l = new THREE.PointLight(0xffe0b0, 4, 13, 2); l.position.set(x / 100, (yLow - 10) / 100, z / 100); scene.add(l); roomLights.push(l);
 }
-chandelier(800, 1104, 745, 400);   // REV K: back under the steep living gable
+chandelier(800, 1104, 745, 400);
 
-// REV J: lights in the new ground-floor rooms. First-floor corridor lights kept.
-ceilLight(760, 680, 360); ceilLight(960, 680, 360);
-ceilLight(620, 1100, 450); ceilLight(1180, 1060, 450);
-ceilLight(1120, 1600, 300); ceilLight(740, 1640, 300);
-for (const x of [720, 800]) for (const z of [560, 700, 800]) downlight(x, z, 360);
-for (const x of [940, 1000]) for (const z of [560, 720]) downlight(x, z, 360);
-drape('z', 908, 978, 484, 4, 450); drape('z', 1230, 1300, 484, 4, 450);   // REV K: curtains at the full-width living window
-drape('z', 1168, 1208, 1406, 4, 200); drape('z', 1228, 1268, 1406, 4, 200);
+// ---- REV B interior realism ----
+// curtains at the large living window and the dining long windows
+drape('z', 908, 978, 484, 4, 450); drape('z', 1230, 1300, 484, 4, 450);
+drape('z', 1138, 1170, 1406, 4, 240); drape('z', 1294, 1326, 1406, 4, 240);   // REV D: curtains at the normal east window
+// wood-slat feature wall behind the TV
+for (let x = 682; x < 948; x += 13) box(x, x + 8, 1326, 1329, 0, 340, M.darkWood, { cast: false });
+box(700, 930, 1323, 1329, 330, 336, M.lamp, { cast: false });          // LED cove above slats
+// recessed downlights: foyer, deck, corridors
+for (const x of [640, 760, 860]) for (const z of [560, 700, 820]) downlight(x, z, 360);
+for (const x of [450, 560, 700, 850, 990]) downlight(x, 436, 360);
 G = groups.upper; for (const x of [450, 560, 700, 850, 990]) downlight(x, 436, FF + 360); G = groups.base;
+for (const z of [520, 600, 680, 760, 840]) downlight(539, z, 340);    // canopy soffit over the entrance
+// sit-out chairs (image 2)
+chair(462, 628, 's', M.lightWood, 15); chair(508, 628, 's', M.lightWood, 15);
+planter(380, 425, 1060, 1180);
+ceilLight(1130, 1560, 300); ceilLight(740, 1600, 300);
+ceilLight(720, 436, 360); ceilLight(720, 436, FF + 360);
+ceilLight(820, 50, FF + 360);
 
-await tick("Finishing rooms and lights…");
 /* =========================================================
    ROOMS (for HUD)
    ========================================================= */
@@ -1471,13 +1322,11 @@ const rooms = [
   ['Bedroom 03', 23, 383, 83, 473, 1], ['Bedroom 04', 1054, 1414, 83, 473, 1],
   ['Toilet', 406, 646, 83, 377, -1], ['Toilet', 892, 1031, 83, 377, -1],
   ['Staircase', 669, 869, -52, 397, -1], ['Corridor', 406, 1031, 377, 473, -1],
-  ['Foyer', 669, 869, 496, 856, 0], ['Deck Area', 881, 1054, 496, 856, 0],
-  ['Living Area', 476, 779, 879, 1329, 0], ['Kitchen Dining', 859, 1414, 879, 1329, 0],
-  ['Powder', 551, 761, 1352, 1482, 0],
-  ['Pantry', 1234, 1407, 1352, 1490, 0],
-  ['Working Kitchen', 994, 1294, 1352, 1772, 0], ['Parking', 528, 971, 1495, 1795, 0],
-  ['Courtyard 02', -40, 645, 496, 856, 0], ['Courtyard 03', 1054, 1547, 496, 856, 0],
-  ['Courtyard 01', -40, 452, 856, 1400, 0],
+  ['Foyer', 572, 887, 473, 856, 0], ['Deck Area', 887, 1055, 473, 856, 0],
+  ['Living Area', 476, 968, 879, 1329, 0], ['Dining Area', 968, 1414, 879, 1329, 0],
+  ['Working Kitchen', 971, 1294, 1352, 1772, 0], ['Car Porch', 549, 948, 1352, 1880, 0],
+  ['Courtyard 02', -138, 549, 496, 856, 0], ['Courtyard 03', 1055, 1547, 496, 856, 0],
+  ['Courtyard 01', -138, 453, 879, 1329, 0], ['Parking', -138, 1547, 1329, 2614, 0],
 ];
 function roomAt(x, z, feet) {
   const lvl = feet > 300 ? 1 : 0;
@@ -1486,7 +1335,6 @@ function roomAt(x, z, feet) {
   return 'Garden';
 }
 
-await tick("Setting up controls…");
 /* =========================================================
    PLAYER / CONTROLS
    ========================================================= */
@@ -1515,7 +1363,7 @@ overlay.addEventListener('click', e => {
   if (mode === 'orbit') toggleMode(); else lockPointer();
 });
 function setFront() {
-  mode = 'orbit'; unlockPointer(); orbit.enabled = true;
+  mode = 'orbit'; document.exitPointerLock(); orbit.enabled = true;
   groups.roof.visible = true; groups.upper.visible = true;
   camera.position.set(-22, 3.2, 10.0); orbit.target.set(6.5, 3.8, 10.0); orbit.update();
   document.getElementById('cross').style.display = 'none';
@@ -1542,7 +1390,7 @@ addEventListener('keyup', e => keys[e.code] = false);
 
 function toggleMode() {
   if (mode === 'walk') {
-    mode = 'orbit'; unlockPointer(); overlay.style.display = 'none';
+    mode = 'orbit'; document.exitPointerLock(); overlay.style.display = 'none';
     groups.roof.visible = false; orbit.enabled = true;
     camera.position.set(P.x / 100 + 14, 22, P.z / 100 + 14 > 40 ? 30 : P.z / 100 + 14);
     orbit.target.set(7.2, 1.5, 9.5); orbit.update();
@@ -1579,9 +1427,8 @@ function toggleNight() {
 
 /* ---------------- teleport buttons ---------------- */
 const TP = [
-  ['Gate', 700, 2800, 0, 0], ['Courtyard 02', 300, 700, 0, 0], ['Foyer', 760, 700, 0, 0],
-  ['Living', 620, 1100, 0, 0], ['Kitchen Dining', 1180, 1100, 0, Math.PI], ['Working Kitchen', 1140, 1600, 0, Math.PI], ['Pantry', 1310, 1410, 0, Math.PI],
-  ['Parking', 760, 1640, 0, Math.PI],
+  ['Gate', 700, 2800, 0, 0], ['Entrance (Courtyard 02)', 260, 700, 0, -Math.PI / 2], ['Foyer', 720, 820, 0, 0],
+  ['Living', 920, 1280, 0, Math.PI / 4], ['Dining', 1300, 1210, 0, Math.PI / 2], ['Working Kitchen', 1130, 1420, 0, Math.PI],
   ['Bedroom 01', 300, 440, 0, Math.PI / 2], ['Bedroom 02', 1137, 440, 0, -Math.PI / 2],
   ['Stairs', 820, 440, 0, 0],
   ['Bedroom 03 (FF)', 300, 440, FF, Math.PI / 2], ['Bedroom 04 (FF)', 1137, 440, FF, -Math.PI / 2],
@@ -1599,9 +1446,7 @@ const btnFF = document.createElement('button'); btnFF.textContent = 'Toggle 1st 
 const btnNight = document.createElement('button'); btnNight.textContent = 'Lighting (L)'; btnNight.onclick = e => { e.stopPropagation(); toggleNight(); }; tpDiv.appendChild(btnNight);
 
 /* ---- Phone / tablet touch controls: left joystick to walk, drag anywhere else to look ---- */
-// Pointer Lock does not exist on iPhone/iPad Safari – every call is guarded
-function lockPointer() { const el = renderer.domElement; if (TOUCH || !el.requestPointerLock) { overlay.style.display = "none"; return; } try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { overlay.style.display = "none"; } }
-function unlockPointer() { try { if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); } catch (e) { } }
+function lockPointer() { if (TOUCH) { overlay.style.display = 'none'; return; } renderer.domElement.requestPointerLock(); }
 const joy = { x: 0, y: 0, id: null, lookId: null, lx: 0, ly: 0 };
 const joyEl = document.createElement('div'), knob = document.createElement('div');
 joyEl.style.cssText = 'position:fixed;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);z-index:7;display:none;touch-action:none';
@@ -1708,7 +1553,7 @@ function animate() {
   if (r !== lastRoom) { hudRoom.textContent = r; lastRoom = r; }
   hudLvl.textContent = mode === 'walk' ? (P.feet > 300 ? 'First floor' : P.feet > 5 ? 'On the stairs' : 'Ground floor') : 'Drag to orbit · scroll to zoom · F: toggle first floor · V: walk';
   drawMap();
-  try { renderer.render(scene, camera); } catch (err) { if (!window.__rerr) { window.__rerr = 1; showErr("Render: " + err.message); } }
+  renderer.render(scene, camera);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 // Phone mode: keep only a handful of point lights (each extra light is evaluated for every pixel)
@@ -1718,7 +1563,6 @@ if (LITE) {
   scene.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   sun.castShadow = false;
 }
-window.__stage = 'running';
 document.getElementById('loading').remove();
 setFront();
 animate();
