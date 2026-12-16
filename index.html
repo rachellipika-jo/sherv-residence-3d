@@ -45,7 +45,7 @@
 </script>
 <div id="overlay"><div class="card">
   <h1>Residence for Sherv – Mavelikara</h1>
-  <h2>Interactive walkthrough · REV L: kitchen pantry added in the working kitchen (138 x 150, door to the west, shelves); REV K items kept</h2>
+  <h2>Interactive walkthrough · REV N: car kept inside the parking bay; kitchen-bathroom door removed; 210 x 131 handwash and 120-wide bathroom added</h2>
   <table>
     <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Walk</td></tr>
     <tr><td>Mouse</td><td>Look around</td></tr>
@@ -1064,7 +1064,8 @@ floorSlab(881, 1054, 496, 856, 0, 4, M.deck, 0, '#b8622a');        // deck
 floorSlab(1054, 1547, 496, 856, 0, 2, M.stone, 0, '#6d6a64');      // courtyard 03
 floorSlab(-40, 464, 856, 1400, 0, 2, M.stone, 0, '#5e6a52');       // courtyard 01
 floorSlab(453, 1437, 879, 1329, 0, 2, M.marble, 0, '#efece6');     // REV K: full-width living + dining
-floorSlab(551, 761, 1352, 1482, 0, 2, M.bathTile, 0, '#c9d3d6');   // powder
+floorSlab(574, 694, 1352, 1483, 0, 2, M.bathTile, 0, '#c9d3d6');   // REV N: bathroom 120 wide
+floorSlab(717, 927, 1352, 1483, 0, 2, M.tile, 0, '#e6dfd2');       // REV N: handwash 210 x 131
 floorSlab(761, 971, 1352, 1495, 0, 2, M.tile, 0, '#e6dfd2');       // passage
 floorSlab(528, 971, 1495, 1795, 0, 3, M.concrete, 0, '#8f8b84');   // covered parking
 floorSlab(994, 1294, 1352, 1772, 0, 2, M.tile, 0, '#e6dfd2');      // working kitchen
@@ -1171,19 +1172,26 @@ box(1120, 1400, 1285, 1326, 12, 85, M.oak, { col: 'furn' }); box(1118, 1402, 128
 box(1410, 1414, 1013, 1107, 123, 247, M.oak); box(1408, 1410, 1020, 1100, 130, 240, M.leafArt);
 plant(1385, 920, 1.2); plant(1380, 1248, 1.1);
 
-// Powder room south of the living, west of the passage
-wall(551, 574, 1352, 1482, 0, 300);
-wall(738, 761, 1352, 1482, 0, 300, [{ a: 1372, b: 1452, t: 'door', dir: 1 }]);
-wall(551, 761, 1459, 1482, 0, 300);
-box(590, 640, 1360, 1420, 0, 42, M.porcelain, { col: 'furn' });
-box(680, 740, 1364, 1410, 45, 100, M.oak, { col: 'furn' });
-box(678, 742, 1362, 1412, 100, 104, M.quartz);
+// REV N: 120-wide bathroom (plan 120 x 20 fixture) and 210 x 131 handwash. No door toward the kitchen.
+wall(551, 574, 1352, 1483, 0, 300);
+wall(694, 717, 1352, 1483, 0, 300, [{ a: 1372, b: 1452, t: 'door', h: 220, dir: 1 }]);
+wall(927, 950, 1352, 1483, 0, 300);
+wall(574, 694, 1460, 1483, 0, 300);
+wall(717, 927, 1460, 1483, 0, 300);
+// bathroom: wall-hung WC on the south wall, clear of the north door
+box(600, 660, 1428, 1460, 0, 42, M.porcelain, { col: 'furn' });
+box(608, 652, 1410, 1448, 42, 48, M.porcelain);
+// handwash counter along the south wall, basin and tap
+box(740, 910, 1400, 1460, 0, 88, M.oak, { col: 'furn' });
+box(738, 912, 1398, 1462, 88, 92, M.quartz);
+cyl(820, 1430, 92, 104, 16, M.porcelain);
+box(812, 828, 1455, 1460, 100, 118, M.brass);
 
-// Covered parking (roof +300), open to the south drive. Passage door in the north wall.
-wall(528, 551, 1442, 1795, 0, 300);
-wall(948, 971, 1495, 1795, 0, 300, [{ a: 1520, b: 1620, t: 'door', dir: -1 }]);
-wall(551, 948, 1495, 1518, 0, 300, [{ a: 800, b: 900, t: 'door', h: 240, dir: -1 }]);
-bmw(760, 1640, 'z', 0x1f4fa8);
+// Covered parking. Bay is 525 cm deep so the car stays inside it.
+wall(528, 551, 1442, 2043, 0, 300);
+wall(948, 971, 1495, 2043, 0, 300, [{ a: 1520, b: 1620, t: 'door', dir: -1 }]);
+wall(551, 948, 1495, 1518, 0, 300);   // solid — no door to the bathroom
+bmw(760, 1780, 'z', 0x1f4fa8);   // REV N: whole car south of the parking wall
 // REV H cars stay in the open yard west of the bay — the covered bay holds the one car on the plan
 ambassador(140, 1980, 'z', 0x111114); punch(360, 1980, 'z', 0xf2f2ef);
 
@@ -1202,7 +1210,7 @@ box(1260, 1290, 1452, 1460, 52, 66, M.linen); box(1300, 1330, 1452, 1460, 114, 1
 downlight(1310, 1410, 290);
 
 // Working kitchen (x 994-1294, roof +300)
-wall(971, 994, 1352, 1795, 0, 300, [{ a: 1372, b: 1452, t: 'door', dir: -1 }]);
+wall(971, 994, 1352, 1795, 0, 300);   // REV N: solid — door between kitchen and bathroom removed
 wall(1294, 1317, 1490, 1795, 0, 300, [{ a: 1560, b: 1700, t: 'win', s: 100, h: 210 }]);
 wall(994, 1294, 1772, 1795, 0, 300, [{ a: 1060, b: 1240, t: 'win', s: 100, h: 210 }]);
 {
@@ -1368,7 +1376,8 @@ const LR = pitchedRoof({ x0: 453, x1: 1437, z0: 856, z1: 1352, eave: 460, pitch:
 }
 for (const xp of [720, 980, 1240]) truss(xp, 879, 1329, 460, 225 * LR.t, 14);
 // parking + working kitchen stay at the PAGE 02 +300 roof
-box(528, 1317, 1352, 1795, 300, 316, M.ceil);
+box(528, 971, 1495, 2043, 300, 316, M.ceil);   // REV N: parking roof covers the full bay
+box(971, 1317, 1352, 1795, 300, 316, M.ceil);
 box(1317, 1422, 1352, 1505, 300, 316, M.ceil);   // REV L: pantry roof
 box(512, 1332, 1340, 1820, 316, 332, M.white);
 box(1317, 1436, 1340, 1518, 316, 332, M.white);
@@ -1473,7 +1482,7 @@ const rooms = [
   ['Staircase', 669, 869, -52, 397, -1], ['Corridor', 406, 1031, 377, 473, -1],
   ['Foyer', 669, 869, 496, 856, 0], ['Deck Area', 881, 1054, 496, 856, 0],
   ['Living Area', 476, 779, 879, 1329, 0], ['Kitchen Dining', 859, 1414, 879, 1329, 0],
-  ['Powder', 551, 761, 1352, 1482, 0],
+  ['Bathroom', 574, 694, 1352, 1483, 0], ['Handwash', 717, 927, 1352, 1483, 0],
   ['Pantry', 1234, 1407, 1352, 1490, 0],
   ['Working Kitchen', 994, 1294, 1352, 1772, 0], ['Parking', 528, 971, 1495, 1795, 0],
   ['Courtyard 02', -40, 645, 496, 856, 0], ['Courtyard 03', 1054, 1547, 496, 856, 0],
